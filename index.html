@@ -213,39 +213,52 @@
     }
 
     // 地震調査研究推進本部・Slab2モデル準拠のプレート上面深度計算
-    // 太平洋プレートおよびフィリピン海プレートのスラブ幾何学を共通定義
+    // 房総半島沖（34.8°N, 141.8°E）の三重会合点を基準に海溝ラインを統一
+    function getPacificTrenchLon(lat) {
+      if (lat >= 34.8) {
+        // 日本海溝〜千島海溝（房総沖34.8°N, 141.8°Eから北北東へ）
+        return 141.8 + (lat - 34.8) * 0.42;
+      } else {
+        // 伊豆・小笠原海溝（房総沖から南南東へ屈曲）
+        return 141.8 + (34.8 - lat) * 0.08;
+      }
+    }
+
     function getSlabData(lat, lon) {
       // 1. 太平洋プレート (千島・日本海溝・伊豆小笠原から西北西へ沈み込み)
-      // 日本海溝線の概略ライン: 経度 lonTrench
-      let trenchLonPac = 143.5 - (lat - 38.0) * 0.45;
-      if (lat < 35.0) {
-        // 伊豆・小笠原海溝沿い
-        trenchLonPac = 141.0 + (35.0 - lat) * 0.1;
-      }
+      const trenchLonPac = getPacificTrenchLon(lat);
       const distFromPacTrench = trenchLonPac - lon; // 海溝より西（正）なら沈み込み域
 
-      if (distFromPacTrench >= 0 && (lon >= 133.0 || lat >= 35.0)) {
+      if (distFromPacTrench >= 0 && (lon >= 132.5 || lat >= 34.8)) {
         // 海溝近傍から大陸側へ進むにつれて傾斜角が増加 (スラブ上面深度 km)
-        let slabTopKm = 15.0 + Math.pow(distFromPacTrench * 1.05, 1.48) * 22.0;
-        if (lat < 35.0 && lon < 140.0) slabTopKm += 25.0; // フィリピン海プレート下への深い沈み込み
+        let slabTopKm = 14.0 + Math.pow(distFromPacTrench * 1.05, 1.48) * 22.0;
+        // 関東〜伊豆・東海の地下ではフィリピン海プレートのすぐ下を潜り込む（二段沈み込み）
+        if (lat < 36.2 && lon < 140.8) slabTopKm += 22.0;
         return {
           plate: 'PAC',
           topKm: Math.min(slabTopKm, 650),
-          thicknessKm: 35.0 // 太平洋プレートの厚み (~35km)
+          thicknessKm: 35.0
         };
       }
 
-      // 2. フィリピン海プレート (南海トラフ・琉球海溝から北西へ沈み込み)
-      // 南海トラフ線の概略: latTrench
-      const trenchLatPhs = 33.5 - (lon - 136.0) * 0.55;
+      // 2. フィリピン海プレート (南海トラフ〜相模トラフ・房総沖三重会合点から北西へ沈み込み)
+      // トラフ東端を房総沖三重会合点 (34.8°N, 141.8°E) にピッタリ接続
+      let trenchLatPhs;
+      if (lon >= 138.8) {
+        // 相模トラフ（伊豆半島東岸〜房総半島沖三重会合点）
+        trenchLatPhs = 34.8 - (141.8 - lon) * 0.05;
+      } else {
+        // 駿河トラフ〜南海トラフ〜日向灘
+        trenchLatPhs = 34.65 - (138.8 - lon) * 0.56;
+      }
       const distFromPhsTrough = lat - trenchLatPhs; // トラフより北西（正）なら沈み込み域
 
-      if (distFromPhsTrough >= 0 && lat <= 36.5 && lon <= 139.0 && lon >= 129.0) {
-        let slabTopKm = 12.0 + Math.pow(distFromPhsTrough * 1.15, 1.42) * 28.0;
+      if (distFromPhsTrough >= 0 && lat <= 36.8 && lon <= 141.8 && lon >= 129.0) {
+        let slabTopKm = 10.0 + Math.pow(distFromPhsTrough * 1.15, 1.40) * 26.0;
         return {
           plate: 'PHS',
-          topKm: Math.min(slabTopKm, 160),
-          thicknessKm: 25.0 // フィリピン海プレートの厚み (~25km)
+          topKm: Math.min(slabTopKm, 150),
+          thicknessKm: 24.0
         };
       }
 
@@ -337,33 +350,42 @@
 
       // Shikoku
       const shikoku = [
-        [34.3, 134.1], [34.0, 134.6], [33.3, 134.2], [32.7, 133.0], [33.3, 132.1],
-        [33.9, 132.7], [34.2, 133.4]
+        [34.3, 134.0], [33.8, 132.3], [32.8, 133.0], [33.4, 134.3]
       ];
       drawPolygon(shikoku, '#244535', '#4ade8066');
 
-      // Trench Lines (Japan Trench & Nankai Trough)
+      // Trench Lines (Japan Trench & Nankai-Sagami Trough meeting at Boso Triple Junction)
       ctx.lineWidth = 4;
       ctx.setLineDash([8, 6]);
 
-      // Japan Trench (Pacific Plate boundary)
+      // Japan Trench & Izu-Ogasawara Trench (Pacific Plate boundary with Boso bend at 34.8N, 141.8E)
       ctx.strokeStyle = '#38bdf8';
       ctx.beginPath();
-      [[42, 146], [40, 144.5], [38, 143.8], [36, 142.5], [34, 141.5], [30, 141.0]].forEach(([la, lo], i) => {
+      [[43.5, 145.5], [40.5, 144.2], [38.0, 143.1], [36.0, 142.3], [34.8, 141.8], [32.5, 142.0], [29.0, 142.3]].forEach(([la, lo], i) => {
         const p = toCanvasPx(la, lo);
         if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       });
       ctx.stroke();
 
-      // Nankai Trough (Philippine Sea Plate boundary)
+      // Nankai Trough & Sagami Trough (Philippine Sea Plate boundary connecting to Boso Triple Junction 34.8N, 141.8E)
       ctx.strokeStyle = '#f43f5e';
       ctx.beginPath();
-      [[35.0, 138.8], [34.0, 137.5], [33.0, 135.8], [32.0, 133.5], [30.5, 131.5]].forEach(([la, lo], i) => {
+      [[34.8, 141.8], [34.7, 139.5], [34.65, 138.8], [33.8, 137.3], [32.8, 135.5], [31.5, 133.2], [30.2, 131.0]].forEach(([la, lo], i) => {
         const p = toCanvasPx(la, lo);
         if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       });
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Triple Junction Highlight Marker (房総半島沖・プレート三重会合点)
+      const tjPt = toCanvasPx(34.8, 141.8);
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(tjPt.x, tjPt.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
       // Subtle Lat/Lon grid
       ctx.strokeStyle = 'rgba(255,255,255,0.06)';
@@ -415,117 +437,224 @@
     cylMesh.position.y = -blockHeight / 2;
     worldGroup.add(cylMesh);
 
-    // --- 4. 3D Subducting Slabs (美しく自然な傾斜スラブの再構築) ---
-    // 太平洋プレートのスラブ (日本海溝から西へ滑らかに沈み込むシンプルな曲面)
-    function createPacificSlab() {
-      const slabGroup = new THREE.Group();
-      const rows = 24;
+    // --- 4. 3D Solid Block Plates (閉じた立体ブロック・かたまりとしてのプレート構築) ---
+    // グリッド頂点（topGrid[j][i], botGrid[j][i]）から周囲4側面を閉じた立体ソリッドメッシュを構築するヘルパー
+    function buildClosedSlabBlock(topGrid, botGrid, mainColor, emissiveColor, edgeColor, opacity = 0.42) {
+      const group = new THREE.Group();
+      const rows = topGrid.length;
+      const cols = topGrid[0].length;
+
+      const positions = [];
+      const indices = [];
+
+      // 上面頂点 (0 .. rows*cols - 1) と 下面頂点 (rows*cols .. 2*rows*cols - 1)
+      const offsetBot = rows * cols;
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const p = topGrid[j][i];
+          positions.push(p.x, p.y, p.z);
+        }
+      }
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const p = botGrid[j][i];
+          positions.push(p.x, p.y, p.z);
+        }
+      }
+
+      // 1. 上面 & 下面のポリゴン
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const a = j * cols + i;
+          const b = a + 1;
+          const c = (j + 1) * cols + i;
+          const d = c + 1;
+
+          // 上面
+          indices.push(a, c, b, b, c, d);
+          // 下面（裏面向き）
+          indices.push(offsetBot + a, offsetBot + b, offsetBot + c, offsetBot + b, offsetBot + d, offsetBot + c);
+        }
+      }
+
+      // 2. 周囲4側面の壁面ポリゴン（かたまり感を出す切断面）
+      // 南端 (j = 0)
+      for (let i = 0; i < cols - 1; i++) {
+        const t1 = i, t2 = i + 1;
+        const b1 = offsetBot + i, b2 = offsetBot + i + 1;
+        indices.push(t1, t2, b1, t2, b2, b1);
+      }
+      // 北端 (j = rows - 1)
+      for (let i = 0; i < cols - 1; i++) {
+        const r = (rows - 1) * cols;
+        const t1 = r + i, t2 = r + i + 1;
+        const b1 = offsetBot + r + i, b2 = offsetBot + r + i + 1;
+        indices.push(t1, b1, t2, t2, b1, b2);
+      }
+      // 海溝側端 (i = 0)
+      for (let j = 0; j < rows - 1; j++) {
+        const t1 = j * cols, t2 = (j + 1) * cols;
+        const b1 = offsetBot + t1, b2 = offsetBot + t2;
+        indices.push(t1, b1, t2, t2, b1, b2);
+      }
+      // 深部先端 (i = cols - 1)
+      for (let j = 0; j < rows - 1; j++) {
+        const t1 = j * cols + (cols - 1), t2 = (j + 1) * cols + (cols - 1);
+        const b1 = offsetBot + t1, b2 = offsetBot + t2;
+        indices.push(t1, t2, b1, t2, b2, b1);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      // 半透明ソリッドブロック本体（内部の震源球体が綺麗に透ける設定）
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: mainColor,
+        emissive: emissiveColor,
+        emissiveIntensity: 0.28,
+        roughness: 0.22,
+        metalness: 0.05,
+        transparent: true,
+        opacity: opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      group.add(mesh);
+
+      // エッジ輪郭ライン（かたまりの切断面・輪郭線を強調）
+      const edgesGeo = new THREE.EdgesGeometry(geo, 18);
+      const edgesMat = new THREE.LineBasicMaterial({
+        color: edgeColor,
+        transparent: true,
+        opacity: 0.45
+      });
+      const edges = new THREE.LineSegments(edgesGeo, edgesMat);
+      group.add(edges);
+
+      return group;
+    }
+
+    // 1. 太平洋プレート 立体ブロック (日本海溝〜房総沖屈曲点〜伊豆小笠原海溝から西へ沈み込む巨大な青色の塊)
+    function createPacificSlabBlock() {
+      const rows = 28;
       const cols = 20;
-      const geo = new THREE.PlaneGeometry(1, 1, cols - 1, rows - 1);
-      const pos = geo.attributes.position;
+      const thickness = 1.9; // 塊としての重厚な厚み
+      const topGrid = [];
+      const botGrid = [];
 
-      // 海溝の弧状カーブを基準にした規則的なグリッド
-      let idx = 0;
       for (let j = 0; j < rows; j++) {
-        const v = j / (rows - 1); // 南から北 (28°N〜45°N)
-        const lat = 29.0 + v * 16.0;
+        const v = j / (rows - 1);
+        const lat = 28.5 + v * 16.5;
+        // 房総沖三重会合点 (34.8°N, 141.8°E) で折れ曲がる海溝線を使用
+        const trenchLon = getPacificTrenchLon(lat);
 
-        // 海溝の経度ライン
-        let trenchLon = 143.2 - (lat - 38.0) * 0.4;
-        if (lat < 35.0) trenchLon = 141.2 + (35.0 - lat) * 0.12;
-
+        const rowTop = [];
+        const rowBot = [];
         for (let i = 0; i < cols; i++) {
-          const u = i / (cols - 1); // 0: 海溝(東) -> 1: 大陸地下深部(西)
-          const lon = trenchLon - u * 9.5; 
-
+          const u = i / (cols - 1);
+          const lon = trenchLon - u * 9.5;
           const vSurf = geoTo3D(lat, lon, 0);
-          // 海溝(u=0)近傍は浅く、西へ潜るにつれて傾斜を増しながら深さ200km超へ
-          const depthKm = 12.0 + Math.pow(u, 1.35) * 220.0;
-          const y = depthKmToY(depthKm);
-
-          pos.setXYZ(idx, vSurf.x, y, vSurf.z);
-          idx++;
+          let depthKm = 12.0 + Math.pow(u, 1.35) * 220.0;
+          // 関東〜東海の地下でフィリピン海プレートの下を潜る段差（二段沈み込み）
+          if (lat < 36.2 && u > 0.1) {
+            depthKm += Math.min((36.2 - lat) * 6.0, 22.0);
+          }
+          const yTop = depthKmToY(depthKm);
+          rowTop.push(new THREE.Vector3(vSurf.x, yTop, vSurf.z));
+          rowBot.push(new THREE.Vector3(vSurf.x, yTop - thickness, vSurf.z));
         }
+        topGrid.push(rowTop);
+        botGrid.push(rowBot);
       }
-      geo.computeVertexNormals();
-
-      // 半透明ソリッド面
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0x0284c7,
-        roughness: 0.3,
-        transparent: true,
-        opacity: 0.42,
-        side: THREE.DoubleSide
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      slabGroup.add(mesh);
-
-      // 構造グリッドライン
-      const wireMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.25
-      });
-      const wireMesh = new THREE.Mesh(geo, wireMat);
-      slabGroup.add(wireMesh);
-
-      return slabGroup;
+      return buildClosedSlabBlock(topGrid, botGrid, 0x0ea5e9, 0x0369a1, 0x7dd3fc, 0.40);
     }
-    worldGroup.add(createPacificSlab());
+    worldGroup.add(createPacificSlabBlock());
 
-    // フィリピン海プレートのスラブ (南海トラフ・琉球海溝から北西へ滑らかに沈み込む曲面)
-    function createPhilippineSlab() {
-      const slabGroup = new THREE.Group();
-      const rows = 18;
+    // 2. フィリピン海プレート 立体ブロック (南海トラフ〜相模トラフ・房総沖三重会合点から北西へ沈み込むピンク色の塊)
+    function createPhilippineSlabBlock() {
+      const rows = 22;
       const cols = 16;
-      const geo = new THREE.PlaneGeometry(1, 1, cols - 1, rows - 1);
-      const pos = geo.attributes.position;
+      const thickness = 1.35;
+      const topGrid = [];
+      const botGrid = [];
 
-      let idx = 0;
       for (let j = 0; j < rows; j++) {
-        const v = j / (rows - 1); // 南西から北東 (九州南〜伊豆)
-        const latTrench = 30.2 + v * 4.8;
-        const lonTrench = 131.0 + v * 7.5;
+        const v = j / (rows - 1);
+        // 西端(131.0°E, 30.2°N)から駿河トラフ(138.8°E, 34.65°N)を経て房総沖三重会合点(141.8°E, 34.8°N)へ隙間なく接続
+        let lonTrench, latTrench;
+        if (v <= 0.72) {
+          const sv = v / 0.72;
+          lonTrench = 131.0 + sv * 7.8;
+          latTrench = 30.2 + sv * 4.45;
+        } else {
+          const sv = (v - 0.72) / 0.28;
+          lonTrench = 138.8 + sv * 3.0; // 東端 141.8°E で太平洋プレートの海溝線と完全密着
+          latTrench = 34.65 + sv * 0.15; // 北緯 34.8°N で三重会合点と一致
+        }
 
+        const rowTop = [];
+        const rowBot = [];
         for (let i = 0; i < cols; i++) {
-          const u = i / (cols - 1); // 0: 南海トラフ -> 1: 西日本地下 (北西方向へ沈降)
-          const lat = latTrench + u * 3.6;
-          const lon = lonTrench - u * 2.8;
+          const u = i / (cols - 1);
+          // 北西方向へ沈み込み（三重会合点付近の東端は太平洋海溝線に沿わせる）
+          const lat = latTrench + u * 3.4;
+          const lon = lonTrench - u * 2.4;
 
           const vSurf = geoTo3D(lat, lon, 0);
-          // 南海トラフ(u=0)から四国・近畿・中国地方下へ深さ100km超まで沈み込み
-          const depthKm = 10.0 + Math.pow(u, 1.25) * 115.0;
-          const y = Math.min(depthKmToY(depthKm), -0.15); // 地表から確実に下
-
-          pos.setXYZ(idx, vSurf.x, y, vSurf.z);
-          idx++;
+          const depthKm = 10.0 + Math.pow(u, 1.25) * 110.0;
+          const yTop = Math.min(depthKmToY(depthKm), -0.15);
+          rowTop.push(new THREE.Vector3(vSurf.x, yTop, vSurf.z));
+          rowBot.push(new THREE.Vector3(vSurf.x, yTop - thickness, vSurf.z));
         }
+        topGrid.push(rowTop);
+        botGrid.push(rowBot);
       }
-      geo.computeVertexNormals();
-
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xf43f5e,
-        roughness: 0.35,
-        transparent: true,
-        opacity: 0.4,
-        side: THREE.DoubleSide
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      slabGroup.add(mesh);
-
-      const wireMat = new THREE.MeshBasicMaterial({
-        color: 0xfb7185,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.25
-      });
-      const wireMesh = new THREE.Mesh(geo, wireMat);
-      slabGroup.add(wireMesh);
-
-      return slabGroup;
+      return buildClosedSlabBlock(topGrid, botGrid, 0xf43f5e, 0xbe123c, 0xfda4af, 0.42);
     }
-    worldGroup.add(createPhilippineSlab());
+    worldGroup.add(createPhilippineSlabBlock());
+
+    // 3. アムールプレート 立体ブロック (西日本〜大陸側の上載大陸プレートの緑色の塊)
+    function createAmurPlateBlock() {
+      const rows = 16;
+      const cols = 14;
+      const thickness = 1.45; // 大陸地殻リソスフェアの厚み
+      const topGrid = [];
+      const botGrid = [];
+
+      for (let j = 0; j < rows; j++) {
+        const v = j / (rows - 1);
+        const lat = 31.5 + v * 11.5; // 九州〜日本海・大陸
+
+        const rowTop = [];
+        const rowBot = [];
+        for (let i = 0; i < cols; i++) {
+          const u = i / (cols - 1);
+          // 東縁（糸魚川-静岡構造線・南海トラフ北側）から西の大陸側へ
+          const eastLon = 138.2 - (lat - 35.0) * 0.25;
+          const lon = eastLon - u * 11.0;
+
+          const vSurf = geoTo3D(lat, lon, 0);
+          // 半径内に収まるようにクリップ
+          const r = Math.hypot(vSurf.x, vSurf.z);
+          if (r > blockRadius * 0.96) {
+            const scale = (blockRadius * 0.96) / r;
+            vSurf.x *= scale;
+            vSurf.z *= scale;
+          }
+
+          rowTop.push(new THREE.Vector3(vSurf.x, -0.05, vSurf.z));
+          rowBot.push(new THREE.Vector3(vSurf.x, -0.05 - thickness, vSurf.z));
+        }
+        topGrid.push(rowTop);
+        botGrid.push(rowBot);
+      }
+      return buildClosedSlabBlock(topGrid, botGrid, 0x10b981, 0x047857, 0x6ee7b7, 0.24);
+    }
+    worldGroup.add(createAmurPlateBlock());
 
     // --- 5. 3D Floating Plate Name Badges ---
     function createPlateTextSprite(text, colorHex) {
@@ -652,7 +781,11 @@
         const rawDepth = (q.depth != null && q.depth >= 0) ? q.depth : 10;
         const mag = Math.max(q.magnitude || 4.0, 3.0);
         
-        // 無理な補正を排し、観測深度をそのまま素直に誇張スケールで地下座標へ変換
+        // スラブ内地震・境界地震の判定
+        const slab = getSlabData(q.lat, q.lon);
+        const isIntraSlab = slab && (rawDepth >= slab.topKm - 8 && rawDepth <= slab.topKm + slab.thicknessKm + 12);
+        q.isIntraSlab = Boolean(isIntraSlab);
+
         const posUnder = geoTo3D(q.lat, q.lon, rawDepth);
         const posSurface = geoTo3D(q.lat, q.lon, 0);
 
@@ -661,7 +794,7 @@
         // A. 地表から地下震源への垂直深度ロッド (ピン)
         const lineGeo = new THREE.BufferGeometry().setFromPoints([posSurface, posUnder]);
         const lineMat = new THREE.LineBasicMaterial({
-          color: colorHex,
+          color: isIntraSlab ? 0x38bdf8 : colorHex,
           transparent: true,
           opacity: 0.85
         });
@@ -677,26 +810,39 @@
         ring.position.y += 0.03;
         quakesGroup.add(ring);
 
-        // C. 地下震源球体
-        const radius = Math.min(0.22 + (mag - 3.0) * 0.13, 1.0);
-        const sphereGeo = new THREE.SphereGeometry(radius, 20, 20);
+        // C. 地下震源球体（高輝度コア＋発光オーラでプレート内でも鮮明に浮かび上がる）
+        const radius = Math.min(0.24 + (mag - 3.0) * 0.14, 1.05);
+        const sphereGeo = new THREE.SphereGeometry(radius, 24, 24);
         const sphereMat = new THREE.MeshStandardMaterial({
-          color: colorHex,
+          color: 0xffffff,
           emissive: colorHex,
-          emissiveIntensity: 0.7,
-          roughness: 0.25
+          emissiveIntensity: 1.35,
+          roughness: 0.15
         });
         const sphere = new THREE.Mesh(sphereGeo, sphereMat);
         sphere.position.copy(posUnder);
+
+        // 外側の発光グロー殻（プレートの半透明層の中でも位置がクッキリわかるオーラ）
+        const auraGeo = new THREE.SphereGeometry(radius * 1.55, 20, 20);
+        const auraMat = new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.35,
+          depthWrite: false
+        });
+        const auraMesh = new THREE.Mesh(auraGeo, auraMat);
+        auraMesh.position.copy(posUnder);
+        quakesGroup.add(auraMesh);
         
-        // 深さ40km以上の場合は水平ターゲットリングを表示
-        if (rawDepth >= 40) {
-          const depthDiscGeo = new THREE.RingGeometry(radius * 1.15, radius * 1.7, 24);
+        // スラブ内地震または深さ40km以上の場合は二重・水平ターゲットリングを表示
+        if (isIntraSlab || rawDepth >= 40) {
+          const depthDiscGeo = new THREE.RingGeometry(radius * 1.3, radius * 1.95, 28);
           const depthDiscMat = new THREE.MeshBasicMaterial({
-            color: colorHex,
+            color: isIntraSlab ? 0x7dd3fc : colorHex,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.6
+            opacity: 0.8,
+            depthWrite: false
           });
           const depthDisc = new THREE.Mesh(depthDiscGeo, depthDiscMat);
           depthDisc.rotation.x = -Math.PI / 2;
