@@ -15,8 +15,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: #030712;
+      background-color: #dbeafe;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.8s ease, color 0.5s ease;
     }
     #canvas-container {
       width: 100%;
@@ -26,59 +27,72 @@
       left: 0;
       z-index: 1;
     }
+    /* 時間帯に応じたガラスパネルテーマ */
     .glass-panel {
-      background: rgba(15, 23, 42, 0.82);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      color: #0f172a;
+      transition: background-color 0.6s ease, border-color 0.6s ease, color 0.6s ease;
+    }
+    body.theme-twilight .glass-panel {
+      background: rgba(38, 22, 36, 0.80);
+      border: 1px solid rgba(251, 146, 60, 0.28);
+      color: #fff7ed;
+    }
+    body.theme-night .glass-panel {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f1f5f9;
     }
     .custom-scroll::-webkit-scrollbar {
       width: 5px;
     }
     .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.25);
+      background: rgba(100, 116, 139, 0.35);
       border-radius: 4px;
     }
   </style>
 </head>
-<body class="text-slate-100 flex h-full w-full">
+<body class="text-slate-800 flex h-full w-full">
 
   <!-- 3D WebGL Canvas Container -->
   <div id="canvas-container"></div>
 
   <!-- Left Sidebar Toggle Button (Always visible on top of canvas/sidebar) -->
-  <button id="btn-toggle-sidebar" class="fixed top-4 left-4 z-30 flex items-center justify-center w-10 h-10 rounded-xl glass-panel text-slate-200 hover:text-cyan-300 hover:border-cyan-500/50 shadow-2xl transition-all duration-300 focus:outline-none" title="地震一覧の表示/非表示 (Hキー)">
+  <button id="btn-toggle-sidebar" class="fixed top-4 left-4 z-30 flex items-center justify-center w-10 h-10 rounded-xl glass-panel hover:border-sky-500 shadow-lg transition-all duration-300 focus:outline-none" title="地震一覧の表示/非表示 (Hキー)">
     <span id="sidebar-toggle-icon" class="text-base font-bold transition-transform duration-300">◀</span>
   </button>
 
   <!-- Left Sidebar (Quake Feed & Controls) -->
-  <aside id="sidebar" class="relative z-10 w-80 md:w-96 h-full flex flex-col glass-panel border-r border-slate-700/60 shadow-2xl transition-transform duration-300 ease-in-out">
+  <aside id="sidebar" class="relative z-10 w-80 md:w-96 h-full flex flex-col glass-panel border-r shadow-2xl transition-transform duration-300 ease-in-out">
     <!-- Header -->
-    <header class="p-4 pl-16 border-b border-slate-700/60 bg-slate-900/60">
+    <header class="p-4 pl-16 border-b border-current/10">
       <div class="flex items-center justify-between mb-1">
-        <h1 class="text-base font-bold text-white flex items-center gap-2">
+        <h1 class="text-base font-bold flex items-center gap-2">
           <span class="inline-block w-3 h-3 rounded-full bg-red-500 animate-pulse"></span>
           地震 ✕ プレート構造 3D
         </h1>
-        <span id="quake-count-badge" class="text-xs bg-cyan-900/80 text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-500/30">0件</span>
+        <span id="quake-count-badge" class="text-xs bg-sky-500/20 text-sky-700 dark:text-sky-300 font-semibold px-2 py-0.5 rounded-full border border-sky-500/30">0件</span>
       </div>
-      <p class="text-xs text-slate-400">地下深度を誇張表示（深さ50kmが立体的に深部に沈み込みます）</p>
+      <p class="text-xs opacity-75">地下深度を誇張表示（深さ50kmが立体的に沈み込みます）</p>
 
       <!-- Tab Switcher -->
-      <div class="grid grid-cols-2 gap-1 mt-3 bg-slate-950/70 p-1 rounded-lg border border-slate-800">
-        <button id="btn-tab-realtime" class="py-1.5 text-xs font-semibold rounded-md bg-blue-600 text-white shadow transition-all">
+      <div class="grid grid-cols-2 gap-1 mt-3 bg-slate-500/15 p-1 rounded-lg">
+        <button id="btn-tab-realtime" class="py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white shadow transition-all">
           最新・直近地震
         </button>
-        <button id="btn-tab-history" class="py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition-all">
+        <button id="btn-tab-history" class="py-1.5 text-xs font-semibold rounded-md opacity-75 hover:opacity-100 transition-all">
           代表的な大地震
         </button>
       </div>
     </header>
 
     <!-- Filter & Refresh Bar -->
-    <div class="px-4 py-2 bg-slate-900/40 border-b border-slate-800 flex items-center justify-between text-xs">
-      <span id="data-status-text" class="text-slate-400">データ読込中...</span>
-      <button id="btn-refresh" class="flex items-center gap-1 text-cyan-400 hover:text-cyan-300 font-medium px-2 py-1 rounded hover:bg-white/5 transition">
+    <div class="px-4 py-2 bg-slate-500/5 border-b border-current/10 flex items-center justify-between text-xs">
+      <span id="data-status-text" class="opacity-75">データ読込中...</span>
+      <button id="btn-refresh" class="flex items-center gap-1 text-sky-600 font-semibold px-2 py-1 rounded hover:bg-sky-500/10 transition">
         <span>🔄 更新</span>
       </button>
     </div>
@@ -89,21 +103,39 @@
     </div>
 
     <!-- View & Display Controls Footer -->
-    <footer class="p-3 bg-slate-950/80 border-t border-slate-800 space-y-2">
-      <div class="flex items-center justify-between text-xs text-slate-400">
+    <footer class="p-3 bg-slate-500/10 border-t border-current/10 space-y-2.5">
+      <!-- Time of Day / Sun Lighting Switcher -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px] opacity-80">
+          <span>太陽光・空の色 (日の出/日の入り連動)</span>
+          <span id="sky-mode-label" class="font-bold text-sky-600">現在時刻連動</span>
+        </div>
+        <div class="grid grid-cols-5 gap-1">
+          <button data-skymode="auto" class="sky-btn py-1 text-[11px] font-semibold rounded bg-sky-600 text-white shadow transition">自動</button>
+          <button data-skymode="sunrise" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-amber-500/20 transition">🌅朝</button>
+          <button data-skymode="day" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-sky-500/20 transition">☀️昼</button>
+          <button data-skymode="sunset" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-orange-500/20 transition">🌇夕</button>
+          <button data-skymode="night" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-indigo-500/20 transition">🌙夜</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs opacity-80 pt-1 border-t border-current/10">
         <span>自動回転 (ゆっくり)</span>
-        <button id="btn-toggle-rotate" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+        <button id="btn-toggle-rotate" class="px-2.5 py-1 rounded bg-slate-500/15 hover:bg-slate-500/25 font-medium transition">
           一時停止
         </button>
       </div>
       <div class="flex gap-1.5">
-        <button id="btn-view-north" class="flex-1 py-1 text-xs rounded bg-slate-800 hover:bg-cyan-900/50 hover:text-cyan-300 border border-slate-700 transition">
+        <button id="btn-view-north" class="flex-1 py-1 text-xs rounded bg-slate-500/15 hover:bg-sky-500/20 font-medium transition">
           北を上 (俯瞰)
         </button>
-        <button id="btn-view-cross" class="flex-1 py-1 text-xs rounded bg-slate-800 hover:bg-cyan-900/50 hover:text-cyan-300 border border-slate-700 transition">
+        <button id="btn-view-trench" class="flex-1 py-1 text-xs rounded bg-slate-500/15 hover:bg-sky-500/20 font-medium transition">
+          日本海溝
+        </button>
+        <button id="btn-view-cross" class="flex-1 py-1 text-xs rounded bg-slate-500/15 hover:bg-sky-500/20 font-medium transition">
           沈み込み断面
         </button>
-        <button id="btn-view-reset" class="flex-1 py-1 text-xs rounded bg-slate-800 hover:bg-cyan-900/50 hover:text-cyan-300 border border-slate-700 transition">
+        <button id="btn-view-reset" class="flex-1 py-1 text-xs rounded bg-slate-500/15 hover:bg-sky-500/20 font-medium transition">
           初期視点
         </button>
       </div>
@@ -111,49 +143,49 @@
   </aside>
 
   <!-- 3D Tooltip (Hover) -->
-  <div id="tooltip" class="absolute z-20 pointer-events-none hidden glass-panel px-3 py-2 rounded-lg text-xs shadow-xl border border-cyan-500/40 transform -translate-x-1/2 -translate-y-full mb-3 transition-opacity">
-    <div id="tooltip-title" class="font-bold text-white mb-0.5"></div>
-    <div id="tooltip-time" class="text-cyan-300 text-[11px] mb-1"></div>
-    <div id="tooltip-meta" class="text-slate-300 space-y-0.5"></div>
+  <div id="tooltip" class="absolute z-20 pointer-events-none hidden glass-panel px-3 py-2 rounded-lg text-xs shadow-xl border border-sky-500/40 transform -translate-x-1/2 -translate-y-full mb-3 transition-opacity">
+    <div id="tooltip-title" class="font-bold mb-0.5"></div>
+    <div id="tooltip-time" class="text-sky-600 font-semibold text-[11px] mb-1"></div>
+    <div id="tooltip-meta" class="opacity-90 space-y-0.5"></div>
   </div>
 
   <!-- Detail Modal on Click -->
-  <div id="detail-modal" class="absolute z-30 bottom-5 right-5 max-w-sm w-full hidden glass-panel rounded-xl p-4 shadow-2xl border border-cyan-500/50">
+  <div id="detail-modal" class="absolute z-30 bottom-5 right-5 max-w-sm w-full hidden glass-panel rounded-xl p-4 shadow-2xl border border-sky-500/40">
     <div class="flex justify-between items-start mb-2">
       <div>
         <span id="modal-badge" class="inline-block px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white mb-1">震度</span>
-        <h3 id="modal-place" class="text-base font-bold text-white">震源地名</h3>
+        <h3 id="modal-place" class="text-base font-bold">震源地名</h3>
       </div>
-      <button id="btn-close-modal" class="text-slate-400 hover:text-white text-lg px-1.5">✕</button>
+      <button id="btn-close-modal" class="opacity-60 hover:opacity-100 text-lg px-1.5">✕</button>
     </div>
 
     <!-- DateTime Section (Clear Display) -->
-    <div class="bg-slate-950/70 p-2.5 rounded-lg border border-slate-800 mb-3 space-y-1">
-      <div class="text-[11px] text-slate-400">発生日時 (年月日・時間)</div>
-      <div id="modal-datetime" class="text-sm font-semibold text-cyan-300">2026年 --月--日 --:--:--</div>
+    <div class="bg-slate-500/10 p-2.5 rounded-lg border border-current/10 mb-3 space-y-1">
+      <div class="text-[11px] opacity-70">発生日時 (年月日・時間)</div>
+      <div id="modal-datetime" class="text-sm font-bold text-sky-600">2026年 --月--日 --:--:--</div>
     </div>
 
     <!-- Stats Grid -->
     <div class="grid grid-cols-2 gap-2 text-xs mb-3">
-      <div class="bg-slate-900/60 p-2 rounded border border-slate-800">
-        <span class="text-slate-400 block text-[10px]">マグニチュード</span>
-        <span id="modal-magnitude" class="text-sm font-bold text-yellow-400">M -.-</span>
+      <div class="bg-slate-500/10 p-2 rounded border border-current/10">
+        <span class="opacity-70 block text-[10px]">マグニチュード</span>
+        <span id="modal-magnitude" class="text-sm font-bold text-amber-600">M -.-</span>
       </div>
-      <div class="bg-slate-900/60 p-2 rounded border border-slate-800">
-        <span class="text-slate-400 block text-[10px]">震源の深さ</span>
-        <span id="modal-depth" class="text-sm font-bold text-emerald-400">-- km</span>
+      <div class="bg-slate-500/10 p-2 rounded border border-current/10">
+        <span class="opacity-70 block text-[10px]">震源の深さ</span>
+        <span id="modal-depth" class="text-sm font-bold text-emerald-600">-- km</span>
       </div>
     </div>
 
-    <div class="text-xs text-slate-300 bg-slate-900/40 p-2.5 rounded border border-slate-800/80 leading-relaxed">
-      <span class="text-cyan-400 font-semibold block mb-0.5">プレートテクトニクス的背景:</span>
+    <div class="text-xs opacity-90 bg-slate-500/10 p-2.5 rounded border border-current/10 leading-relaxed">
+      <span class="text-sky-600 font-bold block mb-0.5">プレートテクトニクス的背景:</span>
       <span id="modal-tectonics">--</span>
     </div>
   </div>
 
   <!-- Legend Overlay -->
-  <div class="absolute top-4 right-4 z-10 glass-panel px-3.5 py-2.5 rounded-xl text-xs space-y-1.5 shadow-lg border border-slate-700/60 pointer-events-none hidden sm:block">
-    <div class="font-bold text-slate-200 border-b border-slate-700/60 pb-1 mb-1">深さカラー (垂直位置誇張)</div>
+  <div class="absolute top-4 right-4 z-10 glass-panel px-3.5 py-2.5 rounded-xl text-xs space-y-1.5 shadow-lg pointer-events-none hidden sm:block">
+    <div class="font-bold border-b border-current/15 pb-1 mb-1">深さカラー (垂直位置誇張)</div>
     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-red-500 shadow-sm shadow-red-500/50"></span><span>ごく浅い (0〜30km)</span></div>
     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-500"></span><span>浅発・境界 (30〜70km)</span></div>
     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-500"></span><span>中発スラブ内 (70〜150km)</span></div>
@@ -161,11 +193,11 @@
   </div>
 
   <script>
-    // --- 1. Scene & Engine Setup ---
+    // --- 1. Scene & Engine Setup (Bright Studio / Dynamic Sky) ---
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x030712);
-    scene.fog = new THREE.FogExp2(0x030712, 0.015);
+    scene.background = new THREE.Color(0xdbeafe);
+    scene.fog = new THREE.FogExp2(0xdbeafe, 0.0085);
 
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
     // 初期視点: 北海道が上（真北）に見える南側からの斜め見下ろし
@@ -175,7 +207,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -185,17 +217,17 @@
     controls.minDistance = 6;
     controls.maxDistance = 80;
 
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
-    scene.add(ambientLight);
+    // Dynamic Sky & Sun Lighting
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x94a3b8, 1.15);
+    scene.add(hemiLight);
 
-    const dirLight1 = new THREE.DirectionalLight(0xe0f2fe, 1.2);
-    dirLight1.position.set(15, 35, 20);
-    scene.add(dirLight1);
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    sunLight.position.set(22, 38, 22);
+    scene.add(sunLight);
 
-    const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.6);
-    dirLight2.position.set(-20, -10, -15);
-    scene.add(dirLight2);
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+    fillLight.position.set(-20, 12, -18);
+    scene.add(fillLight);
 
     // Main World Group (Rotated slowly)
     const worldGroup = new THREE.Group();
@@ -269,11 +301,11 @@
       canvas.height = 2048;
       const ctx = canvas.getContext('2d');
 
-      // 1. 衛星風・海洋水深グラデーション（深海〜海溝〜大陸棚の陰影）
+      // 1. 明るく爽やかな海洋水深グラデーション（浅瀬のエメラルドブルー〜外洋のコバルトブルー）
       const oceanGrad = ctx.createRadialGradient(1024, 1024, 80, 1024, 1024, 1024);
-      oceanGrad.addColorStop(0, '#0c2d48');
-      oceanGrad.addColorStop(0.55, '#061a2e');
-      oceanGrad.addColorStop(1, '#020912');
+      oceanGrad.addColorStop(0, '#38bdf8');
+      oceanGrad.addColorStop(0.55, '#0284c7');
+      oceanGrad.addColorStop(1, '#0369a1');
       ctx.fillStyle = oceanGrad;
       ctx.fillRect(0, 0, 2048, 2048);
 
@@ -365,14 +397,14 @@
         [39.9, 124.3], [39.0, 122.0], [39.5, 121.4], [40.5, 121.0], [40.0, 119.8],
         [43.0, 121.0], [47.0, 122.0]
       ];
-      drawSatelliteLandmass(continent, '#1d3b2b', 'rgba(74, 222, 128, 0.22)', [[42.5, 130.0], [40.5, 128.0], [38.0, 128.3], [35.8, 128.6]]);
+      drawSatelliteLandmass(continent, '#3f7d58', 'rgba(187, 247, 208, 0.35)', [[42.5, 130.0], [40.5, 128.0], [38.0, 128.3], [35.8, 128.6]]);
 
       // 3. サハリン（樺太）南端トレース
       const sakhalin = [
         [47.5, 141.9], [47.5, 143.2], [46.8, 143.4], [46.0, 143.4], [46.6, 142.8],
         [46.6, 142.3], [45.9, 142.0], [46.8, 141.8]
       ];
-      drawSatelliteLandmass(sakhalin, '#1f402f', 'rgba(74, 222, 128, 0.25)');
+      drawSatelliteLandmass(sakhalin, '#42855b', 'rgba(187, 247, 208, 0.38)');
 
       // 4. 北海道
       const hokkaido = [
@@ -384,8 +416,8 @@
       ];
       drawSatelliteLandmass(
         hokkaido,
-        '#234a36',
-        'rgba(110, 231, 183, 0.30)',
+        '#478f62',
+        'rgba(220, 252, 231, 0.45)',
         [[44.5, 142.8], [43.6, 142.9], [42.7, 142.8], [42.1, 143.1]]
       );
 
@@ -410,8 +442,8 @@
       ];
       drawSatelliteLandmass(
         honshu,
-        '#264e39',
-        'rgba(134, 239, 172, 0.34)',
+        '#4b9667',
+        'rgba(220, 252, 231, 0.48)',
         [
           [40.6, 140.9], [39.5, 140.8], [38.2, 140.4], [37.0, 139.8],
           [36.5, 138.2], [35.8, 137.6], [35.3, 136.3], [35.0, 134.5], [34.5, 132.5]
@@ -427,8 +459,8 @@
       ];
       drawSatelliteLandmass(
         shikoku,
-        '#264e39',
-        'rgba(134, 239, 172, 0.30)',
+        '#4b9667',
+        'rgba(220, 252, 231, 0.44)',
         [[33.8, 134.2], [33.6, 133.3], [33.4, 132.6]]
       );
 
@@ -443,8 +475,8 @@
       ];
       drawSatelliteLandmass(
         kyushu,
-        '#264e39',
-        'rgba(134, 239, 172, 0.32)',
+        '#4b9667',
+        'rgba(220, 252, 231, 0.45)',
         [[33.3, 131.1], [32.7, 131.0], [32.0, 130.8], [31.5, 130.7]]
       );
 
@@ -458,7 +490,7 @@
         [[28.52, 129.68], [28.15, 129.35], [28.22, 129.18], [28.48, 129.52]],
         [[26.86, 128.26], [26.45, 127.98], [26.08, 127.68], [26.22, 127.64], [26.65, 127.88]]
       ];
-      islands.forEach(isl => drawSatelliteLandmass(isl, '#264e39', 'rgba(134, 239, 172, 0.25)'));
+      islands.forEach(isl => drawSatelliteLandmass(isl, '#4b9667', 'rgba(220, 252, 231, 0.38)'));
 
       [[34.75, 139.38], [34.08, 139.52], [33.11, 139.79], [32.45, 139.76], [27.09, 142.20]].forEach(([lat, lon]) => {
         const pt = toCanvasPx(lat, lon);
@@ -468,30 +500,80 @@
         ctx.fill();
       });
 
-      // 9. プレート境界・海溝ライン
-      ctx.save();
-      ctx.lineWidth = 4.5;
-      ctx.setLineDash([10, 7]);
+      // 9. プレート境界・海溝ライン（深い海底谷の陰影 ＋ 発光ライン ＋ 名称）
+      const pacTrenchPts = [[43.5, 145.5], [40.5, 144.2], [38.0, 143.1], [36.0, 142.3], [34.8, 141.8], [32.5, 142.0], [29.0, 142.3]];
+      const phsTroughPts = [[34.8, 141.8], [34.7, 139.5], [34.65, 138.8], [33.8, 137.3], [32.8, 135.5], [31.5, 133.2], [30.2, 131.0]];
 
-      ctx.strokeStyle = '#38bdf8';
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
-      ctx.shadowBlur = 10;
+      // 海溝の深い谷間（暗い海底溝グラデーション帯）
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.lineWidth = 28;
+      ctx.filter = 'blur(8px)';
       ctx.beginPath();
-      [[43.5, 145.5], [40.5, 144.2], [38.0, 143.1], [36.0, 142.3], [34.8, 141.8], [32.5, 142.0], [29.0, 142.3]].forEach(([la, lo], i) => {
+      pacTrenchPts.forEach(([la, lo], i) => {
         const p = toCanvasPx(la, lo);
         if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       });
       ctx.stroke();
 
-      ctx.strokeStyle = '#f43f5e';
-      ctx.shadowColor = 'rgba(244, 63, 94, 0.8)';
       ctx.beginPath();
-      [[34.8, 141.8], [34.7, 139.5], [34.65, 138.8], [33.8, 137.3], [32.8, 135.5], [31.5, 133.2], [30.2, 131.0]].forEach(([la, lo], i) => {
+      phsTroughPts.forEach(([la, lo], i) => {
+        const p = toCanvasPx(la, lo);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+      ctx.filter = 'none';
+      ctx.restore();
+
+      // 海溝中心の鮮やかな発光ライン
+      ctx.save();
+      ctx.lineWidth = 6.0;
+      ctx.setLineDash([12, 6]);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.95)';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      pacTrenchPts.forEach(([la, lo], i) => {
+        const p = toCanvasPx(la, lo);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fb7185';
+      ctx.shadowColor = 'rgba(251, 113, 133, 0.95)';
+      ctx.beginPath();
+      phsTroughPts.forEach(([la, lo], i) => {
         const p = toCanvasPx(la, lo);
         if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
       });
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.restore();
+
+      // 地表マップ上の「日本海溝」「南海トラフ」ラベル印字
+      ctx.save();
+      const jtLabelPt = toCanvasPx(38.4, 144.3);
+      ctx.translate(jtLabelPt.x, jtLabelPt.y);
+      ctx.rotate(-1.12);
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.shadowColor = 'rgba(2, 6, 23, 0.95)';
+      ctx.shadowBlur = 8;
+      ctx.fillText('▼ 日本海溝 (Japan Trench)', -140, 0);
+      ctx.restore();
+
+      ctx.save();
+      const ntLabelPt = toCanvasPx(32.5, 136.2);
+      ctx.translate(ntLabelPt.x, ntLabelPt.y);
+      ctx.rotate(-0.48);
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillStyle = '#fda4af';
+      ctx.shadowColor = 'rgba(2, 6, 23, 0.95)';
+      ctx.shadowBlur = 8;
+      ctx.fillText('▲ 南海トラフ (Nankai Trough)', -140, 26);
       ctx.restore();
 
       // Triple Junction Highlight Marker (房総半島沖・プレート三重会合点)
@@ -532,12 +614,73 @@
 
     const surfaceGeo = new THREE.CircleGeometry(blockRadius, 72);
     const surfaceTex = createJapanMapTexture();
-    const surfaceMat = new THREE.MeshStandardMaterial({
+
+    // 1. リアルな海面の波紋ノーマルマップ（プロシージャル生成）
+    function createOceanWaveNormalTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.createImageData(size, size);
+      const data = imgData.data;
+
+      // シームレスな多周波サイン波から法線ベクトル（RGB）を計算
+      const heights = new Float32Array(size * size);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = (x / size) * Math.PI * 2;
+          const v = (y / size) * Math.PI * 2;
+          const h =
+            Math.sin(u * 4 + v * 2) * 0.35 +
+            Math.cos(u * 3 - v * 5) * 0.25 +
+            Math.sin(u * 8 + v * 7) * 0.15 +
+            Math.cos(u * 12 - v * 10) * 0.10;
+          heights[y * size + x] = h;
+        }
+      }
+
+      const strength = 2.8;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const xL = (x - 1 + size) % size;
+          const xR = (x + 1) % size;
+          const yU = (y - 1 + size) % size;
+          const yD = (y + 1) % size;
+
+          const dx = (heights[y * size + xL] - heights[y * size + xR]) * strength;
+          const dy = (heights[yU * size + x] - heights[yD * size + x]) * strength;
+          const dz = 1.0;
+          const len = Math.hypot(dx, dy, dz);
+
+          const idx = (y * size + x) * 4;
+          data[idx] = ((dx / len) * 0.5 + 0.5) * 255;
+          data[idx + 1] = ((dy / len) * 0.5 + 0.5) * 255;
+          data[idx + 2] = ((dz / len) * 0.5 + 0.5) * 255;
+          data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 6);
+      return tex;
+    }
+
+    const waveNormalTex = createOceanWaveNormalTexture();
+
+    const surfaceMat = new THREE.MeshPhysicalMaterial({
       map: surfaceTex,
-      roughness: 0.7,
-      metalness: 0.1,
+      normalMap: waveNormalTex,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: 0.28,
+      metalness: 0.12,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.22,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.76,
       side: THREE.DoubleSide
     });
     const surfaceMesh = new THREE.Mesh(surfaceGeo, surfaceMat);
@@ -545,86 +688,280 @@
     surfaceMesh.position.y = 0;
     worldGroup.add(surfaceMesh);
 
-    const cylGeo = new THREE.CylinderGeometry(blockRadius, blockRadius, blockHeight, 72, 1, true);
-    const sideMat = new THREE.MeshStandardMaterial({
-      color: 0x0f172a,
-      roughness: 0.9,
+    // 2. もう一層逆方向に流れる微細な波のシマー（きらめき）レイヤー
+    const waveShimmerTex = waveNormalTex.clone();
+    waveShimmerTex.needsUpdate = true;
+    waveShimmerTex.repeat.set(9, 9);
+    const shimmerGeo = new THREE.CircleGeometry(blockRadius * 0.998, 72);
+    const shimmerMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0ea5e9,
+      normalMap: waveShimmerTex,
+      normalScale: new THREE.Vector2(0.24, 0.24),
+      roughness: 0.18,
+      metalness: 0.1,
       transparent: true,
-      opacity: 0.45,
-      side: THREE.BackSide
+      opacity: 0.14,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
     });
-    const cylMesh = new THREE.Mesh(cylGeo, sideMat);
-    cylMesh.position.y = -blockHeight / 2;
-    worldGroup.add(cylMesh);
+    const shimmerMesh = new THREE.Mesh(shimmerGeo, shimmerMat);
+    shimmerMesh.rotation.x = -Math.PI / 2;
+    shimmerMesh.position.y = 0.015;
+    worldGroup.add(shimmerMesh);
 
-    // --- 4. 3D Solid Block Plates ---
-    function buildClosedSlabBlock(topGrid, botGrid, mainColor, emissiveColor, edgeColor, opacity = 0.42) {
+    // ベース地殻・上部マントル円柱（明るいシースルー・ガラスブロック）
+    const baseCylinderGeo = new THREE.CylinderGeometry(blockRadius, blockRadius, blockHeight, 64, 1, true);
+    const baseCylinderMat = new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      roughness: 0.35,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const baseCylinder = new THREE.Mesh(baseCylinderGeo, baseCylinderMat);
+    baseCylinder.position.y = -blockHeight / 2;
+    worldGroup.add(baseCylinder);
+
+    // --- 3.5 3D立体海底海溝チューブ（日本海溝・南海トラフの沈み込み入り口を立体表示） ---
+    function create3DTrenchTube(latLonList, depthKm, radius, colorHex) {
+      const points = latLonList.map(([lat, lon]) => geoTo3D(lat, lon, depthKm));
+      const curve = new THREE.CatmullRomCurve3(points);
+      const tubeGeo = new THREE.TubeGeometry(curve, 64, radius, 12, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 1.4,
+        roughness: 0.2,
+        transparent: true,
+        opacity: 0.88
+      });
+      return new THREE.Mesh(tubeGeo, tubeMat);
+    }
+
+    // 日本海溝〜千島海溝〜伊豆小笠原海溝の立体溝チューブ
+    const japanTrench3D = create3DTrenchTube(
+      [[43.5, 145.5], [40.5, 144.2], [38.0, 143.1], [36.0, 142.3], [34.8, 141.8], [32.5, 142.0], [29.0, 142.3]],
+      10,
+      0.16,
+      0x38bdf8
+    );
+    worldGroup.add(japanTrench3D);
+
+    // 南海トラフ〜相模トラフの立体溝チューブ
+    const nankaiTrough3D = create3DTrenchTube(
+      [[34.8, 141.8], [34.7, 139.5], [34.65, 138.8], [33.8, 137.3], [32.8, 135.5], [31.5, 133.2], [30.2, 131.0]],
+      8,
+      0.14,
+      0xfb7185
+    );
+    worldGroup.add(nankaiTrough3D);
+
+    // --- 3.8 深海魚アニメーション（日本海溝・深海層を泳ぐ生き物たち） ---
+    const deepSeaCreatures = [];
+    const deepSeaGroup = new THREE.Group();
+    worldGroup.add(deepSeaGroup);
+
+    // 1) リュウグウノツカイ（銀色の長い体と赤い背びれをくねらせて泳ぐ）
+    function createOarfish() {
+      const group = new THREE.Group();
+      const segCount = 12;
+      const segments = [];
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 0.35,
+        metalness: 0.85,
+        roughness: 0.2
+      });
+      const finMat = new THREE.MeshBasicMaterial({
+        color: 0xf43f5e,
+        side: THREE.DoubleSide
+      });
+
+      for (let i = 0; i < segCount; i++) {
+        const t = i / (segCount - 1);
+        const h = (1.0 - t * 0.78) * 0.22;
+        const w = (1.0 - t * 0.7) * 0.05;
+        const len = 0.22;
+        const segGeo = new THREE.BoxGeometry(w, h, len);
+        const segMesh = new THREE.Mesh(segGeo, bodyMat);
+        segMesh.position.z = -i * 0.19;
+
+        // 頭頂の赤い冠羽と背びれ
+        if (i < 9) {
+          const finH = i === 0 ? 0.24 : 0.09;
+          const finGeo = new THREE.PlaneGeometry(0.01, finH);
+          const finMesh = new THREE.Mesh(finGeo, finMat);
+          finMesh.rotation.y = Math.PI / 2;
+          finMesh.position.y = h * 0.5 + finH * 0.45;
+          segMesh.add(finMesh);
+        }
+
+        group.add(segMesh);
+        segments.push(segMesh);
+      }
+
+      deepSeaGroup.add(group);
+      return {
+        type: 'oarfish',
+        group,
+        segments,
+        centerX: 7.5,
+        centerZ: -2.5,
+        baseY: -0.95,
+        radiusX: 3.2,
+        radiusZ: 5.5,
+        speed: 0.28,
+        phase: 0.5
+      };
+    }
+
+    // 2) チョウチンアンコウ（頭の先で淡く光る提灯を揺らして深海を回遊）
+    function createAnglerfish(cx, cz, by, rx, rz, spd, phase) {
+      const group = new THREE.Group();
+      const bodyGeo = new THREE.SphereGeometry(0.24, 16, 16);
+      bodyGeo.scale(0.85, 0.9, 1.25);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x334155,
+        emissive: 0x1e293b,
+        roughness: 0.7
+      });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      group.add(body);
+
+      // 尾びれ
+      const tailGeo = new THREE.ConeGeometry(0.14, 0.22, 4);
+      tailGeo.rotateX(Math.PI / 2);
+      const tail = new THREE.Mesh(tailGeo, bodyMat);
+      tail.position.z = -0.32;
+      group.add(tail);
+
+      // 誘引突起（釣り竿）と発光提灯
+      const stalkGeo = new THREE.CylinderGeometry(0.008, 0.012, 0.26, 6);
+      const stalk = new THREE.Mesh(stalkGeo, bodyMat);
+      stalk.position.set(0, 0.22, 0.24);
+      stalk.rotation.x = 0.55;
+      group.add(stalk);
+
+      const lureGeo = new THREE.SphereGeometry(0.055, 12, 12);
+      const lureMat = new THREE.MeshBasicMaterial({
+        color: 0xfef08a
+      });
+      const lure = new THREE.Mesh(lureGeo, lureMat);
+      lure.position.set(0, 0.32, 0.35);
+      group.add(lure);
+
+      const lureGlowGeo = new THREE.SphereGeometry(0.14, 12, 12);
+      const lureGlowMat = new THREE.MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0.38,
+        depthWrite: false
+      });
+      const lureGlow = new THREE.Mesh(lureGlowGeo, lureGlowMat);
+      lure.add(lureGlow);
+
+      deepSeaGroup.add(group);
+      return {
+        type: 'angler',
+        group,
+        tail,
+        lure,
+        centerX: cx,
+        centerZ: cz,
+        baseY: by,
+        radiusX: rx,
+        radiusZ: rz,
+        speed: spd,
+        phase: phase
+      };
+    }
+
+    // 3) 発光深海魚（ハダカイワシ）の小さな群れ
+    function createLanternSchool(cx, cz, by, count) {
+      const fishList = [];
+      const fishGeo = new THREE.ConeGeometry(0.045, 0.18, 6);
+      fishGeo.rotateX(Math.PI / 2);
+      const fishMat = new THREE.MeshBasicMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.85
+      });
+
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(fishGeo, fishMat);
+        deepSeaGroup.add(mesh);
+        fishList.push({
+          mesh,
+          offsetX: (Math.random() - 0.5) * 1.4,
+          offsetY: (Math.random() - 0.5) * 0.45,
+          offsetZ: (Math.random() - 0.5) * 1.4,
+          subPhase: Math.random() * Math.PI * 2
+        });
+      }
+      return {
+        type: 'school',
+        fishList,
+        centerX: cx,
+        centerZ: cz,
+        baseY: by,
+        radiusX: 2.6,
+        radiusZ: 3.4,
+        speed: 0.36,
+        phase: 2.1
+      };
+    }
+
+    deepSeaCreatures.push(createOarfish());
+    deepSeaCreatures.push(createAnglerfish(6.2, 3.8, -1.45, 2.4, 2.2, 0.22, 1.2));
+    deepSeaCreatures.push(createAnglerfish(-1.5, 6.2, -1.25, 2.8, 1.8, 0.25, 3.8));
+    deepSeaCreatures.push(createLanternSchool(8.2, 0.5, -0.75, 9));
+
+    // --- 4. Closed 3D Solid Block Slabs (太平洋・フィリピン海・アムールプレート) ---
+    function buildClosedSlabBlock(topGrid, botGrid, topColor, sideColor, edgeColor, opacity) {
       const group = new THREE.Group();
       const rows = topGrid.length;
       const cols = topGrid[0].length;
-
       const positions = [];
-      const indices = [];
 
-      const offsetBot = rows * cols;
-      for (let j = 0; j < rows; j++) {
-        for (let i = 0; i < cols; i++) {
-          const p = topGrid[j][i];
-          positions.push(p.x, p.y, p.z);
-        }
+      function pushTri(a, b, c) {
+        positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
       }
-      for (let j = 0; j < rows; j++) {
-        for (let i = 0; i < cols; i++) {
-          const p = botGrid[j][i];
-          positions.push(p.x, p.y, p.z);
-        }
+      function pushQuad(a, b, c, d) {
+        pushTri(a, b, c);
+        pushTri(a, c, d);
       }
 
+      // 上面 & 下面
       for (let j = 0; j < rows - 1; j++) {
         for (let i = 0; i < cols - 1; i++) {
-          const a = j * cols + i;
-          const b = a + 1;
-          const c = (j + 1) * cols + i;
-          const d = c + 1;
-
-          indices.push(a, c, b, b, c, d);
-          indices.push(offsetBot + a, offsetBot + b, offsetBot + c, offsetBot + b, offsetBot + d, offsetBot + c);
+          pushQuad(topGrid[j][i], topGrid[j][i + 1], topGrid[j + 1][i + 1], topGrid[j + 1][i]);
+          pushQuad(botGrid[j][i], botGrid[j + 1][i], botGrid[j + 1][i + 1], botGrid[j][i + 1]);
         }
       }
 
-      for (let i = 0; i < cols - 1; i++) {
-        const t1 = i, t2 = i + 1;
-        const b1 = offsetBot + i, b2 = offsetBot + i + 1;
-        indices.push(t1, t2, b1, t2, b2, b1);
-      }
-      for (let i = 0; i < cols - 1; i++) {
-        const r = (rows - 1) * cols;
-        const t1 = r + i, t2 = r + i + 1;
-        const b1 = offsetBot + r + i, b2 = offsetBot + r + i + 1;
-        indices.push(t1, b1, t2, t2, b1, b2);
-      }
+      // 周囲4側面（閉じた立体ブロックにする）
       for (let j = 0; j < rows - 1; j++) {
-        const t1 = j * cols, t2 = (j + 1) * cols;
-        const b1 = offsetBot + t1, b2 = offsetBot + t2;
-        indices.push(t1, b1, t2, t2, b1, b2);
+        pushQuad(topGrid[j][0], topGrid[j + 1][0], botGrid[j + 1][0], botGrid[j][0]);
+        pushQuad(topGrid[j][cols - 1], botGrid[j][cols - 1], botGrid[j + 1][cols - 1], topGrid[j + 1][cols - 1]);
       }
-      for (let j = 0; j < rows - 1; j++) {
-        const t1 = j * cols + (cols - 1), t2 = (j + 1) * cols + (cols - 1);
-        const b1 = offsetBot + t1, b2 = offsetBot + t2;
-        indices.push(t1, t2, b1, t2, b2, b1);
+      for (let i = 0; i < cols - 1; i++) {
+        pushQuad(topGrid[0][i], botGrid[0][i], botGrid[0][i + 1], topGrid[0][i + 1]);
+        pushQuad(topGrid[rows - 1][i], topGrid[rows - 1][i + 1], botGrid[rows - 1][i + 1], botGrid[rows - 1][i]);
       }
 
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      geo.setIndex(indices);
       geo.computeVertexNormals();
 
       const mat = new THREE.MeshPhysicalMaterial({
-        color: mainColor,
-        emissive: emissiveColor,
-        emissiveIntensity: 0.28,
-        roughness: 0.22,
-        metalness: 0.05,
+        color: topColor,
+        emissive: sideColor,
+        emissiveIntensity: 0.25,
+        roughness: 0.25,
+        metalness: 0.1,
         transparent: true,
         opacity: opacity,
         depthWrite: false,
@@ -1058,24 +1395,24 @@
 
       quakes.forEach((q) => {
         const item = document.createElement('div');
-        item.className = 'p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-800/90 border border-slate-800/80 hover:border-cyan-500/50 cursor-pointer transition flex items-center justify-between text-xs group';
+        item.className = 'p-2.5 rounded-lg bg-slate-500/10 hover:bg-sky-500/15 border border-current/10 hover:border-sky-500/50 cursor-pointer transition flex items-center justify-between text-xs group';
         
-        const depthColorClass = q.depth <= 30 ? 'text-red-400' : (q.depth <= 70 ? 'text-amber-400' : 'text-cyan-400');
+        const depthColorClass = q.depth <= 30 ? 'text-red-500' : (q.depth <= 70 ? 'text-amber-600' : 'text-sky-600');
 
         item.innerHTML = `
           <div class="space-y-0.5">
             <div class="flex items-center gap-1.5">
-              <span class="font-bold text-slate-100 group-hover:text-cyan-300 transition">${q.place}</span>
-              ${q.isIntraSlab ? '<span class="text-[9px] px-1 py-0.2 bg-cyan-950 text-cyan-300 rounded border border-cyan-500/40 font-normal">スラブ内</span>' : ''}
+              <span class="font-bold group-hover:text-sky-600 transition">${q.place}</span>
+              ${q.isIntraSlab ? '<span class="text-[9px] px-1 py-0.2 bg-sky-500/20 text-sky-700 rounded border border-sky-500/40 font-semibold">スラブ内</span>' : ''}
             </div>
-            <div class="text-[10px] text-slate-400">${q.time}</div>
+            <div class="text-[10px] opacity-70">${q.time}</div>
             <div class="text-[11px] space-x-2">
-              <span class="font-semibold text-yellow-400">M${q.magnitude.toFixed(1)}</span>
-              <span class="${depthColorClass} font-semibold">深さ ${q.depth}km</span>
+              <span class="font-bold text-amber-600">M${q.magnitude.toFixed(1)}</span>
+              <span class="${depthColorClass} font-bold">深さ ${q.depth}km</span>
             </div>
           </div>
           <div class="text-right">
-            <span class="inline-block px-2 py-1 rounded bg-slate-800 font-bold text-xs text-white border border-slate-700">震度${q.maxScale}</span>
+            <span class="inline-block px-2 py-1 rounded bg-slate-500/15 font-bold text-xs border border-current/15">震度${q.maxScale}</span>
           </div>
         `;
 
@@ -1092,12 +1429,12 @@
       const btnHist = document.getElementById('btn-tab-history');
 
       if (tabType === 'realtime') {
-        btnRt.className = 'py-1.5 text-xs font-semibold rounded-md bg-blue-600 text-white shadow';
-        btnHist.className = 'py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white';
+        btnRt.className = 'py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white shadow';
+        btnHist.className = 'py-1.5 text-xs font-semibold rounded-md opacity-75 hover:opacity-100';
         fetchRealtimeQuakes();
       } else {
-        btnHist.className = 'py-1.5 text-xs font-semibold rounded-md bg-blue-600 text-white shadow';
-        btnRt.className = 'py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white';
+        btnHist.className = 'py-1.5 text-xs font-semibold rounded-md bg-sky-600 text-white shadow';
+        btnRt.className = 'py-1.5 text-xs font-semibold rounded-md opacity-75 hover:opacity-100';
         currentQuakesData = historicalQuakes;
         document.getElementById('data-status-text').textContent = '代表的な歴史的大地震 (7件)';
         updateUIQuakeList(historicalQuakes);
@@ -1197,6 +1534,21 @@
       controls.target.set(0, 0, 0);
     });
 
+    document.getElementById('btn-view-trench').addEventListener('click', () => {
+      // 日本海溝（三陸沖〜房総沖）の沈み込み口が見やすい斜め上空視点
+      const trenchCenter = geoTo3D(38.0, 142.5, 25).applyMatrix4(worldGroup.matrixWorld);
+      cameraAnim = {
+        startCam: camera.position.clone(),
+        endCam: trenchCenter.clone().add(new THREE.Vector3(12, 14, 12)),
+        startTarget: controls.target.clone(),
+        endTarget: trenchCenter,
+        progress: 0,
+        duration: 40
+      };
+      autoRotate = false;
+      btnToggleRotate.textContent = '再開';
+    });
+
     document.getElementById('btn-view-cross').addEventListener('click', () => {
       camera.position.set(30, -4, 0);
       controls.target.set(0, -6, 0);
@@ -1247,12 +1599,173 @@
     document.getElementById('btn-tab-realtime').addEventListener('click', () => loadTab('realtime'));
     document.getElementById('btn-tab-history').addEventListener('click', () => loadTab('history'));
 
+    // --- 11.5 Dynamic Sky & Sunrise / Sunset Lighting System ---
+    let selectedSkyMode = 'auto'; // 'auto' | 'sunrise' | 'day' | 'sunset' | 'night'
+
+    const skyPresets = {
+      sunrise: {
+        label: '🌅 日の出 (朝焼け)',
+        bgHex: 0xffedd5,
+        bodyBg: '#ffedd5',
+        themeClass: 'theme-twilight',
+        hemiSky: 0xfed7aa,
+        hemiGround: 0xf43f5e,
+        hemiInt: 1.05,
+        sunColor: 0xfb923c,
+        sunInt: 1.85,
+        sunPos: [38, 10, 12], // 東の低い空から朝日が差し込む
+        fillColor: 0xfda4af,
+        shimmerColor: 0xfb923c,
+        fogDensity: 0.009
+      },
+      day: {
+        label: '☀️ 昼間 (爽快スカイ)',
+        bgHex: 0xdbeafe,
+        bodyBg: '#dbeafe',
+        themeClass: '',
+        hemiSky: 0xf0f9ff,
+        hemiGround: 0x94a3b8,
+        hemiInt: 1.2,
+        sunColor: 0xffffff,
+        sunInt: 1.5,
+        sunPos: [18, 42, 22], // 高い太陽
+        fillColor: 0x38bdf8,
+        shimmerColor: 0x0ea5e9,
+        fogDensity: 0.0075
+      },
+      sunset: {
+        label: '🌇 日の入り (夕焼け)',
+        bgHex: 0xfecdd3,
+        bodyBg: '#fecdd3',
+        themeClass: 'theme-twilight',
+        hemiSky: 0xfda4af,
+        hemiGround: 0x7e22ce,
+        hemiInt: 1.0,
+        sunColor: 0xf97316,
+        sunInt: 1.9,
+        sunPos: [-38, 9, 14], // 西の低い空へ沈む夕陽
+        fillColor: 0xc084fc,
+        shimmerColor: 0xf43f5e,
+        fogDensity: 0.0095
+      },
+      night: {
+        label: '🌙 夜間 (トワイライト)',
+        bgHex: 0x0f172a,
+        bodyBg: '#0f172a',
+        themeClass: 'theme-night',
+        hemiSky: 0x38bdf8,
+        hemiGround: 0x0f172a,
+        hemiInt: 0.85,
+        sunColor: 0x93c5fd,
+        sunInt: 1.1,
+        sunPos: [-15, 28, -20], // 月明かり
+        fillColor: 0x6366f1,
+        shimmerColor: 0x38bdf8,
+        fogDensity: 0.011
+      }
+    };
+
+    function resolveAutoSkyPreset() {
+      const now = new Date();
+      const hour = now.getHours() + now.getMinutes() / 60;
+      if (hour >= 5.0 && hour < 7.5) return 'sunrise';
+      if (hour >= 7.5 && hour < 16.0) return 'day';
+      if (hour >= 16.0 && hour < 18.5) return 'sunset';
+      return 'night';
+    }
+
+    function applySkyLighting(mode) {
+      const targetKey = (mode === 'auto') ? resolveAutoSkyPreset() : mode;
+      const p = skyPresets[targetKey] || skyPresets.day;
+
+      scene.background.setHex(p.bgHex);
+      scene.fog.color.setHex(p.bgHex);
+      scene.fog.density = p.fogDensity;
+
+      document.body.style.backgroundColor = p.bodyBg;
+      document.body.classList.remove('theme-twilight', 'theme-night');
+      if (p.themeClass) {
+        document.body.classList.add(p.themeClass);
+      }
+
+      hemiLight.color.setHex(p.hemiSky);
+      hemiLight.groundColor.setHex(p.hemiGround);
+      hemiLight.intensity = p.hemiInt;
+
+      sunLight.color.setHex(p.sunColor);
+      sunLight.intensity = p.sunInt;
+      sunLight.position.set(p.sunPos[0], p.sunPos[1], p.sunPos[2]);
+
+      fillLight.color.setHex(p.fillColor);
+      shimmerMat.color.setHex(p.shimmerColor);
+
+      const labelEl = document.getElementById('sky-mode-label');
+      if (labelEl) {
+        labelEl.textContent = mode === 'auto' ? `自動 (${p.label})` : p.label;
+      }
+    }
+
+    document.querySelectorAll('.sky-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedSkyMode = btn.getAttribute('data-skymode');
+        document.querySelectorAll('.sky-btn').forEach(b => {
+          b.className = 'sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-sky-500/20 transition';
+        });
+        btn.className = 'sky-btn py-1 text-[11px] font-semibold rounded bg-sky-600 text-white shadow transition';
+        applySkyLighting(selectedSkyMode);
+      });
+    });
+
     // --- 12. Animation Loop ---
     function animate() {
       requestAnimationFrame(animate);
 
+      const now = performance.now();
+
+      // 海面の波紋アニメーション（2層のノーマルマップを異なる速度・方向へスクロール）
+      waveNormalTex.offset.x = (now * 0.000035) % 1;
+      waveNormalTex.offset.y = (now * 0.000022) % 1;
+      waveShimmerTex.offset.x = -(now * 0.000028) % 1;
+      waveShimmerTex.offset.y = (now * 0.000040) % 1;
+
+      // 深海魚の遊泳アニメーション
+      const sec = now * 0.001;
+      deepSeaCreatures.forEach(c => {
+        const t = sec * c.speed + c.phase;
+        const nx = c.centerX + Math.cos(t) * c.radiusX;
+        const nz = c.centerZ + Math.sin(t) * c.radiusZ;
+        const ny = c.baseY + Math.sin(t * 2.3) * 0.14;
+
+        // 進行方向ベクトルから向き（Y軸回転）を計算
+        const dx = -Math.sin(t) * c.radiusX;
+        const dz = Math.cos(t) * c.radiusZ;
+        const heading = Math.atan2(dx, dz);
+
+        if (c.type === 'oarfish') {
+          c.group.position.set(nx, ny, nz);
+          c.group.rotation.y = heading;
+          c.segments.forEach((seg, idx) => {
+            seg.position.x = Math.sin(sec * 4.5 - idx * 0.55) * (0.04 + idx * 0.008);
+          });
+        } else if (c.type === 'angler') {
+          c.group.position.set(nx, ny, nz);
+          c.group.rotation.y = heading;
+          c.tail.rotation.y = Math.sin(sec * 5.0) * 0.35;
+          c.lure.position.x = Math.sin(sec * 3.2) * 0.04;
+        } else if (c.type === 'school') {
+          c.fishList.forEach(f => {
+            const ft = t + f.subPhase * 0.12;
+            const fx = c.centerX + Math.cos(ft) * c.radiusX + f.offsetX;
+            const fz = c.centerZ + Math.sin(ft) * c.radiusZ + f.offsetZ;
+            const fy = c.baseY + f.offsetY + Math.sin(sec * 2.5 + f.subPhase) * 0.08;
+            f.mesh.position.set(fx, fy, fz);
+            f.mesh.rotation.y = Math.atan2(-Math.sin(ft) * c.radiusX, Math.cos(ft) * c.radiusZ);
+          });
+        }
+      });
+
       if (activeHighlightMesh) {
-        const time = performance.now() * 0.0035;
+        const time = now * 0.0035;
         const pulse = 0.5 + 0.5 * Math.sin(time * 2);
         activeHighlightMesh.material.opacity = 0.2 + pulse * 0.35;
         
@@ -1294,6 +1807,10 @@
     });
 
     window.onload = () => {
+      applySkyLighting('auto');
+      setInterval(() => {
+        if (selectedSkyMode === 'auto') applySkyLighting('auto');
+      }, 60000);
       loadTab('realtime');
       animate();
     };
