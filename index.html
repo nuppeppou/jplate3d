@@ -1,22 +1,22 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="h-full">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>日本周辺 プレート＆地震 3Dビジュアライザー</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Plate Tectonics & Earthquake Visualizer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
-    body, html {
+    html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
       background-color: #030712;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      user-select: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     #canvas-container {
       width: 100%;
@@ -181,7 +181,7 @@
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2 + 0.15; // 地下も覗ける
+    controls.maxPolarAngle = Math.PI / 2 + 0.15;
     controls.minDistance = 6;
     controls.maxDistance = 80;
 
@@ -202,37 +202,28 @@
     scene.add(worldGroup);
 
     // --- 2. Coordinate Transformation (Geographic to 3D with EXAGGERATED DEPTH) ---
-    // 基準点: 36.5°N, 137.5°E (日本列島中心)
     const CENTER_LAT = 36.5;
     const CENTER_LON = 137.5;
-    const SCALE_DEG = 1.35; // 1度あたりの3D距離
+    const SCALE_DEG = 1.35;
     
-    // 【重要】深さの誇張係数: 50kmで約-3.2ユニット、100kmで-6.5ユニット
     function depthKmToY(depthKm) {
       return - (depthKm / 15.4);
     }
 
-    // 地震調査研究推進本部・Slab2モデル準拠のプレート上面深度計算
-    // 房総半島沖（34.8°N, 141.8°E）の三重会合点を基準に海溝ラインを統一
     function getPacificTrenchLon(lat) {
       if (lat >= 34.8) {
-        // 日本海溝〜千島海溝（房総沖34.8°N, 141.8°Eから北北東へ）
         return 141.8 + (lat - 34.8) * 0.42;
       } else {
-        // 伊豆・小笠原海溝（房総沖から南南東へ屈曲）
         return 141.8 + (34.8 - lat) * 0.08;
       }
     }
 
     function getSlabData(lat, lon) {
-      // 1. 太平洋プレート (千島・日本海溝・伊豆小笠原から西北西へ沈み込み)
       const trenchLonPac = getPacificTrenchLon(lat);
-      const distFromPacTrench = trenchLonPac - lon; // 海溝より西（正）なら沈み込み域
+      const distFromPacTrench = trenchLonPac - lon;
 
       if (distFromPacTrench >= 0 && (lon >= 132.5 || lat >= 34.8)) {
-        // 海溝近傍から大陸側へ進むにつれて傾斜角が増加 (スラブ上面深度 km)
         let slabTopKm = 14.0 + Math.pow(distFromPacTrench * 1.05, 1.48) * 22.0;
-        // 関東〜伊豆・東海の地下ではフィリピン海プレートのすぐ下を潜り込む（二段沈み込み）
         if (lat < 36.2 && lon < 140.8) slabTopKm += 22.0;
         return {
           plate: 'PAC',
@@ -241,17 +232,13 @@
         };
       }
 
-      // 2. フィリピン海プレート (南海トラフ〜相模トラフ・房総沖三重会合点から北西へ沈み込み)
-      // トラフ東端を房総沖三重会合点 (34.8°N, 141.8°E) にピッタリ接続
       let trenchLatPhs;
       if (lon >= 138.8) {
-        // 相模トラフ（伊豆半島東岸〜房総半島沖三重会合点）
         trenchLatPhs = 34.8 - (141.8 - lon) * 0.05;
       } else {
-        // 駿河トラフ〜南海トラフ〜日向灘
         trenchLatPhs = 34.65 - (138.8 - lon) * 0.56;
       }
-      const distFromPhsTrough = lat - trenchLatPhs; // トラフより北西（正）なら沈み込み域
+      const distFromPhsTrough = lat - trenchLatPhs;
 
       if (distFromPhsTrough >= 0 && lat <= 36.8 && lon <= 141.8 && lon >= 129.0) {
         let slabTopKm = 10.0 + Math.pow(distFromPhsTrough * 1.15, 1.40) * 26.0;
@@ -266,42 +253,43 @@
     }
 
     function geoTo3D(lat, lon, depthKm = 0) {
-      const x = (lon - CENTER_LON) * (SCALE_DEG * 0.85); // 緯度による東西収縮補正
-      const z = -(lat - CENTER_LAT) * SCALE_DEG;         // 北が-Z、南が+Z
+      const x = (lon - CENTER_LON) * (SCALE_DEG * 0.85);
+      const z = -(lat - CENTER_LAT) * SCALE_DEG;
       const y = depthKmToY(depthKm);
       return new THREE.Vector3(x, y, z);
     }
 
-    // --- 3. Build Geologic Base Block & Japan Surface Map ---
+    // --- 3. Build Geologic Base Block & High-Resolution Satellite-Trace Japan Surface Map ---
     const blockRadius = 18.0;
-    const blockHeight = 24.0; // 地下深くまでのマントルブロック
+    const blockHeight = 24.0;
 
-    // Create Detailed High-Resolution Texture for Surface
     function createJapanMapTexture() {
       const canvas = document.createElement('canvas');
       canvas.width = 2048;
       canvas.height = 2048;
       const ctx = canvas.getContext('2d');
 
-      // Ocean Deep Base
-      const oceanGrad = ctx.createRadialGradient(1024, 1024, 100, 1024, 1024, 1000);
-      oceanGrad.addColorStop(0, '#0a2540');
-      oceanGrad.addColorStop(0.6, '#041728');
-      oceanGrad.addColorStop(1, '#020b14');
+      // 1. 衛星風・海洋水深グラデーション（深海〜海溝〜大陸棚の陰影）
+      const oceanGrad = ctx.createRadialGradient(1024, 1024, 80, 1024, 1024, 1024);
+      oceanGrad.addColorStop(0, '#0c2d48');
+      oceanGrad.addColorStop(0.55, '#061a2e');
+      oceanGrad.addColorStop(1, '#020912');
       ctx.fillStyle = oceanGrad;
       ctx.fillRect(0, 0, 2048, 2048);
 
-      // Coordinate converter on texture
       function toCanvasPx(lat, lon) {
         const v = geoTo3D(lat, lon, 0);
-        // v.x [-blockRadius, blockRadius] -> [0, 2048]
         const px = ((v.x / (blockRadius * 2)) + 0.5) * 2048;
         const py = ((v.z / (blockRadius * 2)) + 0.5) * 2048;
         return { x: px, y: py };
       }
 
-      // Draw Landmasses (High precision silhouette)
-      function drawPolygon(coords, fill, stroke) {
+      // 衛星写真トレース風の陸地描画関数（沿岸浅瀬グロー＋地形レリーフ陰影＋精密海岸線）
+      function drawSatelliteLandmass(coords, baseColor, highlightColor, ridgeCoords = null) {
+        if (!coords || coords.length < 3) return;
+
+        // A. 沿岸浅瀬（大陸棚）の淡いエメラルド・シアン発光グロー
+        ctx.save();
         ctx.beginPath();
         coords.forEach(([lat, lon], idx) => {
           const pt = toCanvasPx(lat, lon);
@@ -309,57 +297,185 @@
           else ctx.lineTo(pt.x, pt.y);
         });
         ctx.closePath();
-        ctx.fillStyle = fill;
+        ctx.shadowColor = 'rgba(45, 212, 191, 0.45)';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.restore();
+
+        // B. 陸地ベース塗りつぶし（衛星写真風の深い森林・大地トーン）
+        ctx.save();
+        ctx.beginPath();
+        coords.forEach(([lat, lon], idx) => {
+          const pt = toCanvasPx(lat, lon);
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetX = 4;
+        ctx.shadowOffsetY = 5;
+        ctx.fillStyle = baseColor;
         ctx.fill();
-        if (stroke) {
-          ctx.strokeStyle = stroke;
-          ctx.lineWidth = 2.5;
+        ctx.restore();
+
+        // C. 陸地内部の山脈ハイライト・地形テクスチャ表現（クリップして描画）
+        ctx.save();
+        ctx.beginPath();
+        coords.forEach(([lat, lon], idx) => {
+          const pt = toCanvasPx(lat, lon);
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.clip();
+
+        if (ridgeCoords && ridgeCoords.length > 1) {
+          ctx.beginPath();
+          ridgeCoords.forEach(([lat, lon], idx) => {
+            const pt = toCanvasPx(lat, lon);
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.strokeStyle = highlightColor;
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.filter = 'blur(6px)';
           ctx.stroke();
+          ctx.filter = 'none';
         }
+
+        ctx.strokeStyle = 'rgba(134, 239, 172, 0.72)';
+        ctx.lineWidth = 2.0;
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // Asian Continent / Korea (Amur Plate part)
+      // 2. ユーラシア大陸（朝鮮半島・中国東北部・ロシア沿海州の精密トレース）
       const continent = [
-        [46, 126], [43, 129], [40, 128], [37.5, 126.5], [35, 128.5], [34.5, 127],
-        [35.5, 126], [38, 124.5], [41, 124], [44, 124], [46, 124]
+        [47.0, 125.0], [47.0, 134.5], [45.0, 136.6], [43.8, 135.3], [42.8, 133.5],
+        [42.6, 131.2], [42.2, 130.6], [41.7, 129.8], [40.6, 129.2], [39.9, 127.6],
+        [39.0, 127.8], [38.0, 128.7], [37.0, 129.4], [36.0, 129.5], [35.1, 129.1],
+        [34.7, 128.4], [34.4, 127.5], [34.3, 126.3], [34.8, 126.1], [35.6, 126.4],
+        [36.5, 126.3], [37.4, 126.6], [37.8, 125.4], [38.1, 124.7], [39.5, 125.2],
+        [39.9, 124.3], [39.0, 122.0], [39.5, 121.4], [40.5, 121.0], [40.0, 119.8],
+        [43.0, 121.0], [47.0, 122.0]
       ];
-      drawPolygon(continent, '#1e3a2f', '#2dd4bf33');
+      drawSatelliteLandmass(continent, '#1d3b2b', 'rgba(74, 222, 128, 0.22)', [[42.5, 130.0], [40.5, 128.0], [38.0, 128.3], [35.8, 128.6]]);
 
-      // Honshu
-      const honshu = [
-        [34.3, 131.0], [35.5, 133.0], [35.7, 135.5], [36.7, 136.5], [37.5, 137.4],
-        [38.0, 138.5], [39.0, 139.9], [40.8, 140.0], [41.5, 140.9], [40.5, 141.5],
-        [38.3, 141.1], [37.0, 141.0], [35.7, 140.8], [35.0, 139.8], [34.7, 138.2],
-        [34.6, 137.0], [34.2, 136.8], [33.5, 135.8], [34.3, 135.1], [34.4, 132.5]
+      // 3. サハリン（樺太）南端トレース
+      const sakhalin = [
+        [47.5, 141.9], [47.5, 143.2], [46.8, 143.4], [46.0, 143.4], [46.6, 142.8],
+        [46.6, 142.3], [45.9, 142.0], [46.8, 141.8]
       ];
-      drawPolygon(honshu, '#244535', '#4ade8066');
+      drawSatelliteLandmass(sakhalin, '#1f402f', 'rgba(74, 222, 128, 0.25)');
 
-      // Hokkaido
+      // 4. 北海道
       const hokkaido = [
-        [41.8, 140.0], [42.3, 140.3], [43.3, 140.5], [45.5, 141.8], [44.4, 143.5],
-        [44.0, 145.2], [43.3, 145.7], [43.0, 144.5], [42.0, 143.2], [42.2, 141.0]
+        [45.52, 141.93], [45.10, 142.35], [44.35, 143.35], [44.05, 144.30], [44.32, 145.32],
+        [43.95, 145.12], [43.75, 145.10], [43.38, 145.81], [43.15, 145.15], [42.98, 144.38],
+        [42.55, 143.60], [41.92, 143.24], [42.35, 142.30], [42.63, 141.60], [42.32, 140.98],
+        [42.10, 141.15], [41.76, 140.73], [41.42, 140.12], [41.85, 140.12], [42.25, 139.85],
+        [42.75, 140.05], [43.33, 140.45], [43.20, 141.00], [43.75, 141.32], [44.80, 141.65]
       ];
-      drawPolygon(hokkaido, '#224032', '#4ade8066');
+      drawSatelliteLandmass(
+        hokkaido,
+        '#234a36',
+        'rgba(110, 231, 183, 0.30)',
+        [[44.5, 142.8], [43.6, 142.9], [42.7, 142.8], [42.1, 143.1]]
+      );
 
-      // Kyushu
-      const kyushu = [
-        [33.9, 130.9], [33.6, 130.3], [32.8, 130.1], [31.3, 130.5], [31.4, 131.4],
-        [32.8, 131.9], [33.3, 131.7]
+      // 5. 本州
+      const honshu = [
+        [41.26, 140.34], [41.15, 140.65], [40.85, 140.75], [41.18, 140.85], [41.54, 140.91],
+        [41.43, 141.46], [40.95, 141.38],
+        [40.53, 141.55], [39.95, 141.96], [39.64, 142.06], [39.27, 141.90], [38.90, 141.68],
+        [38.30, 141.50], [38.35, 141.08], [37.80, 140.98], [36.95, 140.95], [36.35, 140.60],
+        [35.70, 140.87],
+        [35.30, 140.40], [34.90, 139.88], [35.15, 139.83], [35.55, 140.08], [35.62, 139.78],
+        [35.14, 139.65], [35.30, 139.48], [35.15, 139.14], [34.60, 138.88], [35.05, 138.85],
+        [34.60, 138.22], [34.68, 137.45], [34.95, 136.85], [34.55, 136.75], [34.30, 136.90],
+        [33.85, 136.10], [33.44, 135.76], [33.85, 135.12], [34.28, 135.08], [34.68, 135.42],
+        [34.63, 135.02],
+        [34.55, 134.15], [34.45, 133.35], [34.25, 132.45], [33.95, 131.85], [33.95, 130.93],
+        [34.40, 131.35], [35.05, 132.25], [35.55, 132.68], [35.55, 133.35], [35.58, 134.80],
+        [35.75, 135.25], [35.52, 135.75], [35.98, 136.02], [36.85, 136.75], [37.35, 136.72],
+        [37.53, 137.32], [37.05, 137.02], [36.78, 137.15],
+        [37.15, 138.25], [37.92, 139.05], [38.55, 139.52], [39.25, 139.90], [39.85, 140.05],
+        [39.95, 139.72], [40.02, 140.02], [40.65, 139.92], [41.15, 140.25]
       ];
-      drawPolygon(kyushu, '#244535', '#4ade8066');
+      drawSatelliteLandmass(
+        honshu,
+        '#264e39',
+        'rgba(134, 239, 172, 0.34)',
+        [
+          [40.6, 140.9], [39.5, 140.8], [38.2, 140.4], [37.0, 139.8],
+          [36.5, 138.2], [35.8, 137.6], [35.3, 136.3], [35.0, 134.5], [34.5, 132.5]
+        ]
+      );
 
-      // Shikoku
+      // 6. 四国
       const shikoku = [
-        [34.3, 134.0], [33.8, 132.3], [32.8, 133.0], [33.4, 134.3]
+        [34.23, 134.62], [33.85, 134.68], [33.25, 134.18], [33.52, 133.55],
+        [32.95, 133.02], [32.72, 133.01], [33.02, 132.65], [33.38, 132.35],
+        [33.35, 132.02], [33.52, 132.42], [33.95, 132.75], [34.12, 133.02],
+        [33.98, 133.55], [34.35, 134.05]
       ];
-      drawPolygon(shikoku, '#244535', '#4ade8066');
+      drawSatelliteLandmass(
+        shikoku,
+        '#264e39',
+        'rgba(134, 239, 172, 0.30)',
+        [[33.8, 134.2], [33.6, 133.3], [33.4, 132.6]]
+      );
 
-      // Trench Lines (Japan Trench & Nankai-Sagami Trough meeting at Boso Triple Junction)
-      ctx.lineWidth = 4;
-      ctx.setLineDash([8, 6]);
+      // 7. 九州
+      const kyushu = [
+        [33.95, 130.96], [33.68, 131.68], [33.45, 131.65], [33.25, 131.90],
+        [32.90, 131.92], [32.40, 131.68], [31.85, 131.48], [31.36, 131.12],
+        [30.99, 130.66], [31.25, 130.78], [31.58, 130.62], [31.22, 130.52],
+        [31.35, 130.15], [31.85, 130.20], [32.25, 130.45], [32.65, 130.55],
+        [32.65, 130.12], [32.85, 130.28], [32.95, 129.65], [33.35, 129.55],
+        [33.55, 130.15], [33.85, 130.65]
+      ];
+      drawSatelliteLandmass(
+        kyushu,
+        '#264e39',
+        'rgba(134, 239, 172, 0.32)',
+        [[33.3, 131.1], [32.7, 131.0], [32.0, 130.8], [31.5, 130.7]]
+      );
 
-      // Japan Trench & Izu-Ogasawara Trench (Pacific Plate boundary with Boso bend at 34.8N, 141.8E)
+      // 8. 主要離島群
+      const islands = [
+        [[38.32, 138.52], [38.05, 138.48], [37.82, 138.28], [38.02, 138.22]],
+        [[34.60, 135.01], [34.35, 134.90], [34.22, 134.72], [34.45, 134.82]],
+        [[34.70, 129.45], [34.15, 129.25], [34.18, 129.18], [34.68, 129.36]],
+        [[30.42, 130.52], [30.28, 130.62], [30.25, 130.42], [30.38, 130.40]],
+        [[30.82, 131.05], [30.35, 130.92], [30.38, 130.85], [30.80, 130.98]],
+        [[28.52, 129.68], [28.15, 129.35], [28.22, 129.18], [28.48, 129.52]],
+        [[26.86, 128.26], [26.45, 127.98], [26.08, 127.68], [26.22, 127.64], [26.65, 127.88]]
+      ];
+      islands.forEach(isl => drawSatelliteLandmass(isl, '#264e39', 'rgba(134, 239, 172, 0.25)'));
+
+      [[34.75, 139.38], [34.08, 139.52], [33.11, 139.79], [32.45, 139.76], [27.09, 142.20]].forEach(([lat, lon]) => {
+        const pt = toCanvasPx(lat, lon);
+        ctx.fillStyle = '#2dd4bf';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 9. プレート境界・海溝ライン
+      ctx.save();
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([10, 7]);
+
       ctx.strokeStyle = '#38bdf8';
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
+      ctx.shadowBlur = 10;
       ctx.beginPath();
       [[43.5, 145.5], [40.5, 144.2], [38.0, 143.1], [36.0, 142.3], [34.8, 141.8], [32.5, 142.0], [29.0, 142.3]].forEach(([la, lo], i) => {
         const p = toCanvasPx(la, lo);
@@ -367,8 +483,8 @@
       });
       ctx.stroke();
 
-      // Nankai Trough & Sagami Trough (Philippine Sea Plate boundary connecting to Boso Triple Junction 34.8N, 141.8E)
       ctx.strokeStyle = '#f43f5e';
+      ctx.shadowColor = 'rgba(244, 63, 94, 0.8)';
       ctx.beginPath();
       [[34.8, 141.8], [34.7, 139.5], [34.65, 138.8], [33.8, 137.3], [32.8, 135.5], [31.5, 133.2], [30.2, 131.0]].forEach(([la, lo], i) => {
         const p = toCanvasPx(la, lo);
@@ -376,18 +492,22 @@
       });
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.restore();
 
       // Triple Junction Highlight Marker (房総半島沖・プレート三重会合点)
       const tjPt = toCanvasPx(34.8, 141.8);
+      ctx.save();
       ctx.fillStyle = '#facc15';
+      ctx.shadowColor = '#facc15';
+      ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(tjPt.x, tjPt.y, 7, 0, Math.PI * 2);
+      ctx.arc(tjPt.x, tjPt.y, 7.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
       ctx.stroke();
+      ctx.restore();
 
-      // Subtle Lat/Lon grid
       ctx.strokeStyle = 'rgba(255,255,255,0.06)';
       ctx.lineWidth = 1;
       for (let lo = 125; lo <= 148; lo += 5) {
@@ -405,10 +525,11 @@
         ctx.stroke();
       }
 
-      return new THREE.CanvasTexture(canvas);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 8;
+      return tex;
     }
 
-    // Top Surface Mesh (Semi-transparent so underground deep earthquakes are clearly visible)
     const surfaceGeo = new THREE.CircleGeometry(blockRadius, 72);
     const surfaceTex = createJapanMapTexture();
     const surfaceMat = new THREE.MeshStandardMaterial({
@@ -416,7 +537,7 @@
       roughness: 0.7,
       metalness: 0.1,
       transparent: true,
-      opacity: 0.68, // 地下が見通せる絶妙な透明度
+      opacity: 0.72,
       side: THREE.DoubleSide
     });
     const surfaceMesh = new THREE.Mesh(surfaceGeo, surfaceMat);
@@ -424,7 +545,6 @@
     surfaceMesh.position.y = 0;
     worldGroup.add(surfaceMesh);
 
-    // Deep Crust Cylinder Cutaway (Side & Bottom)
     const cylGeo = new THREE.CylinderGeometry(blockRadius, blockRadius, blockHeight, 72, 1, true);
     const sideMat = new THREE.MeshStandardMaterial({
       color: 0x0f172a,
@@ -437,8 +557,7 @@
     cylMesh.position.y = -blockHeight / 2;
     worldGroup.add(cylMesh);
 
-    // --- 4. 3D Solid Block Plates (閉じた立体ブロック・かたまりとしてのプレート構築) ---
-    // グリッド頂点（topGrid[j][i], botGrid[j][i]）から周囲4側面を閉じた立体ソリッドメッシュを構築するヘルパー
+    // --- 4. 3D Solid Block Plates ---
     function buildClosedSlabBlock(topGrid, botGrid, mainColor, emissiveColor, edgeColor, opacity = 0.42) {
       const group = new THREE.Group();
       const rows = topGrid.length;
@@ -447,7 +566,6 @@
       const positions = [];
       const indices = [];
 
-      // 上面頂点 (0 .. rows*cols - 1) と 下面頂点 (rows*cols .. 2*rows*cols - 1)
       const offsetBot = rows * cols;
       for (let j = 0; j < rows; j++) {
         for (let i = 0; i < cols; i++) {
@@ -462,7 +580,6 @@
         }
       }
 
-      // 1. 上面 & 下面のポリゴン
       for (let j = 0; j < rows - 1; j++) {
         for (let i = 0; i < cols - 1; i++) {
           const a = j * cols + i;
@@ -470,34 +587,27 @@
           const c = (j + 1) * cols + i;
           const d = c + 1;
 
-          // 上面
           indices.push(a, c, b, b, c, d);
-          // 下面（裏面向き）
           indices.push(offsetBot + a, offsetBot + b, offsetBot + c, offsetBot + b, offsetBot + d, offsetBot + c);
         }
       }
 
-      // 2. 周囲4側面の壁面ポリゴン（かたまり感を出す切断面）
-      // 南端 (j = 0)
       for (let i = 0; i < cols - 1; i++) {
         const t1 = i, t2 = i + 1;
         const b1 = offsetBot + i, b2 = offsetBot + i + 1;
         indices.push(t1, t2, b1, t2, b2, b1);
       }
-      // 北端 (j = rows - 1)
       for (let i = 0; i < cols - 1; i++) {
         const r = (rows - 1) * cols;
         const t1 = r + i, t2 = r + i + 1;
         const b1 = offsetBot + r + i, b2 = offsetBot + r + i + 1;
         indices.push(t1, b1, t2, t2, b1, b2);
       }
-      // 海溝側端 (i = 0)
       for (let j = 0; j < rows - 1; j++) {
         const t1 = j * cols, t2 = (j + 1) * cols;
         const b1 = offsetBot + t1, b2 = offsetBot + t2;
         indices.push(t1, b1, t2, t2, b1, b2);
       }
-      // 深部先端 (i = cols - 1)
       for (let j = 0; j < rows - 1; j++) {
         const t1 = j * cols + (cols - 1), t2 = (j + 1) * cols + (cols - 1);
         const b1 = offsetBot + t1, b2 = offsetBot + t2;
@@ -509,7 +619,6 @@
       geo.setIndex(indices);
       geo.computeVertexNormals();
 
-      // 半透明ソリッドブロック本体（内部の震源球体が綺麗に透ける設定）
       const mat = new THREE.MeshPhysicalMaterial({
         color: mainColor,
         emissive: emissiveColor,
@@ -525,7 +634,6 @@
       const mesh = new THREE.Mesh(geo, mat);
       group.add(mesh);
 
-      // エッジ輪郭ライン（かたまりの切断面・輪郭線を強調）
       const edgesGeo = new THREE.EdgesGeometry(geo, 18);
       const edgesMat = new THREE.LineBasicMaterial({
         color: edgeColor,
@@ -538,18 +646,16 @@
       return group;
     }
 
-    // 1. 太平洋プレート 立体ブロック (日本海溝〜房総沖屈曲点〜伊豆小笠原海溝から西へ沈み込む巨大な青色の塊)
     function createPacificSlabBlock() {
       const rows = 28;
       const cols = 20;
-      const thickness = 1.9; // 塊としての重厚な厚み
+      const thickness = 1.9;
       const topGrid = [];
       const botGrid = [];
 
       for (let j = 0; j < rows; j++) {
         const v = j / (rows - 1);
         const lat = 28.5 + v * 16.5;
-        // 房総沖三重会合点 (34.8°N, 141.8°E) で折れ曲がる海溝線を使用
         const trenchLon = getPacificTrenchLon(lat);
 
         const rowTop = [];
@@ -559,7 +665,6 @@
           const lon = trenchLon - u * 9.5;
           const vSurf = geoTo3D(lat, lon, 0);
           let depthKm = 12.0 + Math.pow(u, 1.35) * 220.0;
-          // 関東〜東海の地下でフィリピン海プレートの下を潜る段差（二段沈み込み）
           if (lat < 36.2 && u > 0.1) {
             depthKm += Math.min((36.2 - lat) * 6.0, 22.0);
           }
@@ -574,7 +679,6 @@
     }
     worldGroup.add(createPacificSlabBlock());
 
-    // 2. フィリピン海プレート 立体ブロック (南海トラフ〜相模トラフ・房総沖三重会合点から北西へ沈み込むピンク色の塊)
     function createPhilippineSlabBlock() {
       const rows = 22;
       const cols = 16;
@@ -584,7 +688,6 @@
 
       for (let j = 0; j < rows; j++) {
         const v = j / (rows - 1);
-        // 西端(131.0°E, 30.2°N)から駿河トラフ(138.8°E, 34.65°N)を経て房総沖三重会合点(141.8°E, 34.8°N)へ隙間なく接続
         let lonTrench, latTrench;
         if (v <= 0.72) {
           const sv = v / 0.72;
@@ -592,15 +695,14 @@
           latTrench = 30.2 + sv * 4.45;
         } else {
           const sv = (v - 0.72) / 0.28;
-          lonTrench = 138.8 + sv * 3.0; // 東端 141.8°E で太平洋プレートの海溝線と完全密着
-          latTrench = 34.65 + sv * 0.15; // 北緯 34.8°N で三重会合点と一致
+          lonTrench = 138.8 + sv * 3.0;
+          latTrench = 34.65 + sv * 0.15;
         }
 
         const rowTop = [];
         const rowBot = [];
         for (let i = 0; i < cols; i++) {
           const u = i / (cols - 1);
-          // 北西方向へ沈み込み（三重会合点付近の東端は太平洋海溝線に沿わせる）
           const lat = latTrench + u * 3.4;
           const lon = lonTrench - u * 2.4;
 
@@ -617,28 +719,25 @@
     }
     worldGroup.add(createPhilippineSlabBlock());
 
-    // 3. アムールプレート 立体ブロック (西日本〜大陸側の上載大陸プレートの緑色の塊)
     function createAmurPlateBlock() {
       const rows = 16;
       const cols = 14;
-      const thickness = 1.45; // 大陸地殻リソスフェアの厚み
+      const thickness = 1.45;
       const topGrid = [];
       const botGrid = [];
 
       for (let j = 0; j < rows; j++) {
         const v = j / (rows - 1);
-        const lat = 31.5 + v * 11.5; // 九州〜日本海・大陸
+        const lat = 31.5 + v * 11.5;
 
         const rowTop = [];
         const rowBot = [];
         for (let i = 0; i < cols; i++) {
           const u = i / (cols - 1);
-          // 東縁（糸魚川-静岡構造線・南海トラフ北側）から西の大陸側へ
           const eastLon = 138.2 - (lat - 35.0) * 0.25;
           const lon = eastLon - u * 11.0;
 
           const vSurf = geoTo3D(lat, lon, 0);
-          // 半径内に収まるようにクリップ
           const r = Math.hypot(vSurf.x, vSurf.z);
           if (r > blockRadius * 0.96) {
             const scale = (blockRadius * 0.96) / r;
@@ -663,7 +762,6 @@
       c.height = 128;
       const ctx = c.getContext('2d');
 
-      // Rounded Glass Pill
       ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
       ctx.strokeStyle = colorHex;
       ctx.lineWidth = 6;
@@ -685,17 +783,14 @@
       return sprite;
     }
 
-    // 太平洋プレート
     const lblPac = createPlateTextSprite('太平洋プレート (PAC)', '#38bdf8');
     lblPac.position.set(11.5, 1.4, -1.0);
     worldGroup.add(lblPac);
 
-    // フィリピン海プレート
     const lblPhs = createPlateTextSprite('フィリピン海プレート (PHS)', '#fb7185');
     lblPhs.position.set(-2.0, 1.4, 11.5);
     worldGroup.add(lblPhs);
 
-    // アムールプレート (ユーラシア大陸・西日本)
     const lblAmr = createPlateTextSprite('アムールプレート (AMR)', '#4ade80');
     lblAmr.position.set(-11.0, 1.4, -4.5);
     worldGroup.add(lblAmr);
@@ -704,21 +799,17 @@
     const quakesGroup = new THREE.Group();
     worldGroup.add(quakesGroup);
 
-    // Marker Store & Raycasting & Highlight Pulse
     let currentQuakesData = [];
     const quakeInteractiveMeshes = [];
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
 
-    // 選択中の地震を赤く淡く点滅・パルスさせるハイライト用オブジェクト
     let activeHighlightMesh = null;
     let activeHighlightRing = null;
 
     function createHighlightEffects(posUnder, posSurface) {
-      // 既存のハイライトをクリア
       clearHighlight();
 
-      // 1. 地下震源球体の周囲に展開する淡い赤色パルス球体
       const pulseGeo = new THREE.SphereGeometry(1.2, 24, 24);
       const pulseMat = new THREE.MeshBasicMaterial({
         color: 0xff2222,
@@ -731,7 +822,6 @@
       activeHighlightMesh.position.copy(posUnder);
       quakesGroup.add(activeHighlightMesh);
 
-      // 2. 地表（震央）で広がる淡い赤色波紋リング
       const ringGeo = new THREE.RingGeometry(0.3, 0.5, 32);
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0xff3333,
@@ -761,17 +851,15 @@
       }
     }
 
-    // Color based on Depth
     function getDepthColor(depthKm) {
-      if (depthKm <= 30) return 0xef4444;       // 浅い (赤)
-      if (depthKm <= 70) return 0xf59e0b;       // 浅発〜プレート境界 (橙)
-      if (depthKm <= 150) return 0x10b981;      // 中発 (エメラルド)
-      return 0x3b82f6;                          // 深発スラブ地震 (青)
+      if (depthKm <= 30) return 0xef4444;
+      if (depthKm <= 70) return 0xf59e0b;
+      if (depthKm <= 150) return 0x10b981;
+      return 0x3b82f6;
     }
 
     function renderQuakesTo3D(quakes) {
       clearHighlight();
-      // Clear previous
       while (quakesGroup.children.length > 0) {
         quakesGroup.remove(quakesGroup.children[0]);
       }
@@ -781,7 +869,6 @@
         const rawDepth = (q.depth != null && q.depth >= 0) ? q.depth : 10;
         const mag = Math.max(q.magnitude || 4.0, 3.0);
         
-        // スラブ内地震・境界地震の判定
         const slab = getSlabData(q.lat, q.lon);
         const isIntraSlab = slab && (rawDepth >= slab.topKm - 8 && rawDepth <= slab.topKm + slab.thicknessKm + 12);
         q.isIntraSlab = Boolean(isIntraSlab);
@@ -791,7 +878,6 @@
 
         const colorHex = getDepthColor(rawDepth);
 
-        // A. 地表から地下震源への垂直深度ロッド (ピン)
         const lineGeo = new THREE.BufferGeometry().setFromPoints([posSurface, posUnder]);
         const lineMat = new THREE.LineBasicMaterial({
           color: isIntraSlab ? 0x38bdf8 : colorHex,
@@ -801,7 +887,6 @@
         const line = new THREE.Line(lineGeo, lineMat);
         quakesGroup.add(line);
 
-        // B. 地表（震央）のマーカーリング
         const ringGeo = new THREE.RingGeometry(0.12, 0.22, 16);
         const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
         const ring = new THREE.Mesh(ringGeo, ringMat);
@@ -810,7 +895,6 @@
         ring.position.y += 0.03;
         quakesGroup.add(ring);
 
-        // C. 地下震源球体（高輝度コア＋発光オーラでプレート内でも鮮明に浮かび上がる）
         const radius = Math.min(0.24 + (mag - 3.0) * 0.14, 1.05);
         const sphereGeo = new THREE.SphereGeometry(radius, 24, 24);
         const sphereMat = new THREE.MeshStandardMaterial({
@@ -822,7 +906,6 @@
         const sphere = new THREE.Mesh(sphereGeo, sphereMat);
         sphere.position.copy(posUnder);
 
-        // 外側の発光グロー殻（プレートの半透明層の中でも位置がクッキリわかるオーラ）
         const auraGeo = new THREE.SphereGeometry(radius * 1.55, 20, 20);
         const auraMat = new THREE.MeshBasicMaterial({
           color: colorHex,
@@ -833,22 +916,6 @@
         const auraMesh = new THREE.Mesh(auraGeo, auraMat);
         auraMesh.position.copy(posUnder);
         quakesGroup.add(auraMesh);
-        
-        // スラブ内地震または深さ40km以上の場合は二重・水平ターゲットリングを表示
-        if (isIntraSlab || rawDepth >= 40) {
-          const depthDiscGeo = new THREE.RingGeometry(radius * 1.3, radius * 1.95, 28);
-          const depthDiscMat = new THREE.MeshBasicMaterial({
-            color: isIntraSlab ? 0x7dd3fc : colorHex,
-            side: THREE.DoubleSide,
-            transparent: true,
-            opacity: 0.8,
-            depthWrite: false
-          });
-          const depthDisc = new THREE.Mesh(depthDiscGeo, depthDiscMat);
-          depthDisc.rotation.x = -Math.PI / 2;
-          depthDisc.position.copy(posUnder);
-          quakesGroup.add(depthDisc);
-        }
 
         sphere.userData = { quake: q, index: index, posUnder: posUnder, posSurface: posSurface };
         quakesGroup.add(sphere);
@@ -925,7 +992,6 @@
           const depthVal = (hyp.depth === -1 || hyp.depth == null) ? 10 : hyp.depth;
           const magVal = (hyp.magnitude === -1 || hyp.magnitude == null) ? 3.5 : hyp.magnitude;
 
-          // Max scale formatting
           let scaleStr = '-';
           if (item.earthquake.maxScale) {
             const sc = item.earthquake.maxScale;
@@ -990,7 +1056,7 @@
       badgeCount.textContent = `${quakes.length}件`;
       listContainer.innerHTML = '';
 
-      quakes.forEach((q, idx) => {
+      quakes.forEach((q) => {
         const item = document.createElement('div');
         item.className = 'p-2.5 rounded-lg bg-slate-900/60 hover:bg-slate-800/90 border border-slate-800/80 hover:border-cyan-500/50 cursor-pointer transition flex items-center justify-between text-xs group';
         
@@ -1033,7 +1099,7 @@
         btnHist.className = 'py-1.5 text-xs font-semibold rounded-md bg-blue-600 text-white shadow';
         btnRt.className = 'py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white';
         currentQuakesData = historicalQuakes;
-        document.getElementById('data-status-text').textContent = '代表的な歴史的大地震 (6件)';
+        document.getElementById('data-status-text').textContent = '代表的な歴史的大地震 (7件)';
         updateUIQuakeList(historicalQuakes);
         renderQuakesTo3D(historicalQuakes);
       }
@@ -1045,11 +1111,9 @@
       detailModal.classList.add('hidden');
     });
 
-    // カメラ移動用のアニメーション変数
     let cameraAnim = null;
 
     function focusQuake(q) {
-      // Show detail modal with exact date/time
       detailModal.classList.remove('hidden');
       document.getElementById('modal-place').textContent = q.place;
       document.getElementById('modal-datetime').textContent = q.time;
@@ -1058,24 +1122,18 @@
       document.getElementById('modal-badge').textContent = `最大震度 ${q.maxScale}`;
       document.getElementById('modal-tectonics').textContent = q.tectonics;
 
-      // 該当オブジェクトから座標を取得
       const matchedMesh = quakeInteractiveMeshes.find(m => m.userData.quake.id === q.id || (m.userData.quake.place === q.place && m.userData.quake.time === q.time));
       
       const localPos = matchedMesh ? matchedMesh.userData.posUnder : geoTo3D(q.lat, q.lon, q.depth);
       const surfacePos = matchedMesh ? matchedMesh.userData.posSurface : geoTo3D(q.lat, q.lon, 0);
 
-      // 赤く淡い点滅パルスエフェクトを開始
       createHighlightEffects(localPos, surfacePos);
 
-      // 震源のローカル座標をワールド座標（回転考慮）に変換
       const worldTarget = localPos.clone().applyMatrix4(worldGroup.matrixWorld);
-
-      // 震源の深さと位置が一番よく見える斜め上空のオフセット位置を計算
       const elevationOffset = q.depth > 70 ? 8 : 12;
       const cameraOffset = new THREE.Vector3(7, elevationOffset, 11);
       const worldCamPos = worldTarget.clone().add(cameraOffset);
 
-      // スムーズなカメラ移動アニメーションを設定
       cameraAnim = {
         startCam: camera.position.clone(),
         endCam: worldCamPos,
@@ -1118,7 +1176,6 @@
     });
 
     window.addEventListener('click', (e) => {
-      // Ignore clicks on sidebar / modals
       if (e.target.closest('#sidebar') || e.target.closest('#detail-modal')) return;
       raycaster.setFromCamera(mouse, camera);
       const intersects = raycaster.intersectObjects(quakeInteractiveMeshes);
@@ -1141,7 +1198,6 @@
     });
 
     document.getElementById('btn-view-cross').addEventListener('click', () => {
-      // 断面（真横から沈み込み深さを見る）
       camera.position.set(30, -4, 0);
       controls.target.set(0, -6, 0);
     });
@@ -1167,7 +1223,6 @@
         sidebar.classList.remove('-translate-x-full');
         toggleIcon.textContent = '◀';
         btnToggleSidebar.title = '地震一覧を非表示 (Hキー)';
-        // サイドバーが開いているときはボタンをサイドバー内ヘッダー左上にフィット
         btnToggleSidebar.style.left = '1rem';
       } else {
         sidebar.classList.add('-translate-x-full');
@@ -1181,10 +1236,8 @@
       setSidebarVisibility(!isSidebarOpen);
     });
 
-    // キーボードショートカット (Hキーでトグル)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'h' || e.key === 'H') {
-        // 入力フォームやモーダルフォーカス時を除外
         if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
           setSidebarVisibility(!isSidebarOpen);
         }
@@ -1198,14 +1251,11 @@
     function animate() {
       requestAnimationFrame(animate);
 
-      // 選択箇所の赤く淡い点滅・パルスアニメーション
       if (activeHighlightMesh) {
-        const time = performance.now() * 0.0035; // 穏やかな脈動
-        // 0.25〜0.6 の間で淡く点滅
+        const time = performance.now() * 0.0035;
         const pulse = 0.5 + 0.5 * Math.sin(time * 2);
         activeHighlightMesh.material.opacity = 0.2 + pulse * 0.35;
         
-        // 呼吸するようにわずかに拡縮
         const s = 1.0 + 0.35 * pulse;
         activeHighlightMesh.scale.set(s, s, s);
 
@@ -1216,11 +1266,9 @@
         }
       }
 
-      // カメラのスムーズ補間アニメーション
       if (cameraAnim) {
         cameraAnim.progress++;
         const t = Math.min(cameraAnim.progress / cameraAnim.duration, 1.0);
-        // easeOutCubic
         const ease = 1 - Math.pow(1 - t, 3);
 
         camera.position.lerpVectors(cameraAnim.startCam, cameraAnim.endCam, ease);
@@ -1231,7 +1279,6 @@
         }
       }
 
-      // ゆっくりとした自転 (超微速: 0.0006)
       if (autoRotate) {
         worldGroup.rotation.y += 0.0006;
       }
@@ -1240,14 +1287,12 @@
       renderer.render(scene, camera);
     }
 
-    // Window Resize Handling
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Initial Start
     window.onload = () => {
       loadTab('realtime');
       animate();
