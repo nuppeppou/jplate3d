@@ -104,22 +104,7 @@
 
     <!-- View & Display Controls Footer -->
     <footer class="p-3 bg-slate-500/10 border-t border-current/10 space-y-2.5">
-      <!-- Time of Day / Sun Lighting Switcher -->
-      <div class="space-y-1">
-        <div class="flex items-center justify-between text-[11px] opacity-80">
-          <span>太陽光・空の色 (日の出/日の入り連動)</span>
-          <span id="sky-mode-label" class="font-bold text-sky-600">現在時刻連動</span>
-        </div>
-        <div class="grid grid-cols-5 gap-1">
-          <button data-skymode="auto" class="sky-btn py-1 text-[11px] font-semibold rounded bg-sky-600 text-white shadow transition">自動</button>
-          <button data-skymode="sunrise" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-amber-500/20 transition">🌅朝</button>
-          <button data-skymode="day" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-sky-500/20 transition">☀️昼</button>
-          <button data-skymode="sunset" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-orange-500/20 transition">🌇夕</button>
-          <button data-skymode="night" class="sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-indigo-500/20 transition">🌙夜</button>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between text-xs opacity-80 pt-1 border-t border-current/10">
+      <div class="flex items-center justify-between text-xs opacity-80">
         <span>自動回転 (ゆっくり)</span>
         <button id="btn-toggle-rotate" class="px-2.5 py-1 rounded bg-slate-500/15 hover:bg-slate-500/25 font-medium transition">
           一時停止
@@ -207,7 +192,7 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 0.85;
     container.appendChild(renderer.domElement);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -217,15 +202,15 @@
     controls.minDistance = 6;
     controls.maxDistance = 80;
 
-    // Dynamic Sky & Sun Lighting
-    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x94a3b8, 1.15);
+    // Dynamic Sky & Sun Lighting (Subdued / Gentle intensity)
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x94a3b8, 0.55);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xffffff, 1.45);
+    const sunLight = new THREE.DirectionalLight(0xffffff, 0.65);
     sunLight.position.set(22, 38, 22);
     scene.add(sunLight);
 
-    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.25);
     fillLight.position.set(-20, 12, -18);
     scene.add(fillLight);
 
@@ -674,13 +659,13 @@
     const surfaceMat = new THREE.MeshPhysicalMaterial({
       map: surfaceTex,
       normalMap: waveNormalTex,
-      normalScale: new THREE.Vector2(0.32, 0.32),
-      roughness: 0.28,
-      metalness: 0.12,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.22,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughness: 0.42,
+      metalness: 0.08,
+      clearcoat: 0.28,
+      clearcoatRoughness: 0.45,
       transparent: true,
-      opacity: 0.76,
+      opacity: 0.78,
       side: THREE.DoubleSide
     });
     const surfaceMesh = new THREE.Mesh(surfaceGeo, surfaceMat);
@@ -696,11 +681,11 @@
     const shimmerMat = new THREE.MeshPhysicalMaterial({
       color: 0x0ea5e9,
       normalMap: waveShimmerTex,
-      normalScale: new THREE.Vector2(0.24, 0.24),
-      roughness: 0.18,
-      metalness: 0.1,
+      normalScale: new THREE.Vector2(0.20, 0.20),
+      roughness: 0.35,
+      metalness: 0.05,
       transparent: true,
-      opacity: 0.14,
+      opacity: 0.08,
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
@@ -1588,77 +1573,89 @@
       setSidebarVisibility(!isSidebarOpen);
     });
 
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'h' || e.key === 'H') {
-        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
-          setSidebarVisibility(!isSidebarOpen);
-        }
-      }
-    });
-
-    document.getElementById('btn-tab-realtime').addEventListener('click', () => loadTab('realtime'));
-    document.getElementById('btn-tab-history').addEventListener('click', () => loadTab('history'));
-
-    // --- 11.5 Dynamic Sky & Sunrise / Sunset Lighting System ---
-    let selectedSkyMode = 'auto'; // 'auto' | 'sunrise' | 'day' | 'sunset' | 'night'
+    // --- 11.5 Dynamic Sky & Sunrise / Sunset Lighting System (Always Auto, Blue Gradient Base) ---
+    function createSkyGradientTexture(topColor, midColor, bottomColor) {
+      const c = document.createElement('canvas');
+      c.width = 2;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.0, topColor);
+      grad.addColorStop(0.55, midColor);
+      grad.addColorStop(1.0, bottomColor);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 2, 512);
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.LinearFilter;
+      return tex;
+    }
 
     const skyPresets = {
       sunrise: {
-        label: '🌅 日の出 (朝焼け)',
-        bgHex: 0xffedd5,
-        bodyBg: '#ffedd5',
-        themeClass: 'theme-twilight',
-        hemiSky: 0xfed7aa,
-        hemiGround: 0xf43f5e,
-        hemiInt: 1.05,
-        sunColor: 0xfb923c,
-        sunInt: 1.85,
-        sunPos: [38, 10, 12], // 東の低い空から朝日が差し込む
-        fillColor: 0xfda4af,
-        shimmerColor: 0xfb923c,
-        fogDensity: 0.009
+        gradTop: '#1d4ed8',
+        gradMid: '#60a5fa',
+        gradBottom: '#dbeafe',
+        fogHex: 0xbfdbfe,
+        bodyBg: '#60a5fa',
+        themeClass: '',
+        hemiSky: 0xdbeafe,
+        hemiGround: 0x93c5fd,
+        hemiInt: 0.48,
+        sunColor: 0xfed7aa,
+        sunInt: 0.72,
+        sunPos: [38, 12, 12],
+        fillColor: 0x93c5fd,
+        shimmerColor: 0x38bdf8,
+        fogDensity: 0.0085
       },
       day: {
-        label: '☀️ 昼間 (爽快スカイ)',
-        bgHex: 0xdbeafe,
-        bodyBg: '#dbeafe',
+        gradTop: '#0369a1',
+        gradMid: '#38bdf8',
+        gradBottom: '#e0f2fe',
+        fogHex: 0xe0f2fe,
+        bodyBg: '#38bdf8',
         themeClass: '',
         hemiSky: 0xf0f9ff,
         hemiGround: 0x94a3b8,
-        hemiInt: 1.2,
+        hemiInt: 0.55,
         sunColor: 0xffffff,
-        sunInt: 1.5,
-        sunPos: [18, 42, 22], // 高い太陽
+        sunInt: 0.65,
+        sunPos: [18, 42, 22],
         fillColor: 0x38bdf8,
         shimmerColor: 0x0ea5e9,
         fogDensity: 0.0075
       },
       sunset: {
-        label: '🌇 日の入り (夕焼け)',
-        bgHex: 0xfecdd3,
-        bodyBg: '#fecdd3',
+        gradTop: '#1e3a8a',
+        gradMid: '#3b82f6',
+        gradBottom: '#c4b5fd',
+        fogHex: 0x93c5fd,
+        bodyBg: '#3b82f6',
         themeClass: 'theme-twilight',
-        hemiSky: 0xfda4af,
-        hemiGround: 0x7e22ce,
-        hemiInt: 1.0,
-        sunColor: 0xf97316,
-        sunInt: 1.9,
-        sunPos: [-38, 9, 14], // 西の低い空へ沈む夕陽
-        fillColor: 0xc084fc,
-        shimmerColor: 0xf43f5e,
-        fogDensity: 0.0095
+        hemiSky: 0xbfdbfe,
+        hemiGround: 0x6366f1,
+        hemiInt: 0.45,
+        sunColor: 0xfdba74,
+        sunInt: 0.75,
+        sunPos: [-38, 10, 14],
+        fillColor: 0x818cf8,
+        shimmerColor: 0x60a5fa,
+        fogDensity: 0.009
       },
       night: {
-        label: '🌙 夜間 (トワイライト)',
-        bgHex: 0x0f172a,
+        gradTop: '#020617',
+        gradMid: '#0f172a',
+        gradBottom: '#1e3a8a',
+        fogHex: 0x0f172a,
         bodyBg: '#0f172a',
         themeClass: 'theme-night',
         hemiSky: 0x38bdf8,
         hemiGround: 0x0f172a,
-        hemiInt: 0.85,
+        hemiInt: 0.38,
         sunColor: 0x93c5fd,
-        sunInt: 1.1,
-        sunPos: [-15, 28, -20], // 月明かり
+        sunInt: 0.48,
+        sunPos: [-15, 28, -20],
         fillColor: 0x6366f1,
         shimmerColor: 0x38bdf8,
         fogDensity: 0.011
@@ -1674,12 +1671,18 @@
       return 'night';
     }
 
-    function applySkyLighting(mode) {
-      const targetKey = (mode === 'auto') ? resolveAutoSkyPreset() : mode;
+    let currentSkyTex = null;
+
+    function applySkyLighting() {
+      const targetKey = resolveAutoSkyPreset();
       const p = skyPresets[targetKey] || skyPresets.day;
 
-      scene.background.setHex(p.bgHex);
-      scene.fog.color.setHex(p.bgHex);
+      if (currentSkyTex) {
+        currentSkyTex.dispose();
+      }
+      currentSkyTex = createSkyGradientTexture(p.gradTop, p.gradMid, p.gradBottom);
+      scene.background = currentSkyTex;
+      scene.fog.color.setHex(p.fogHex);
       scene.fog.density = p.fogDensity;
 
       document.body.style.backgroundColor = p.bodyBg;
@@ -1698,23 +1701,7 @@
 
       fillLight.color.setHex(p.fillColor);
       shimmerMat.color.setHex(p.shimmerColor);
-
-      const labelEl = document.getElementById('sky-mode-label');
-      if (labelEl) {
-        labelEl.textContent = mode === 'auto' ? `自動 (${p.label})` : p.label;
-      }
     }
-
-    document.querySelectorAll('.sky-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectedSkyMode = btn.getAttribute('data-skymode');
-        document.querySelectorAll('.sky-btn').forEach(b => {
-          b.className = 'sky-btn py-1 text-[11px] font-semibold rounded bg-slate-500/15 hover:bg-sky-500/20 transition';
-        });
-        btn.className = 'sky-btn py-1 text-[11px] font-semibold rounded bg-sky-600 text-white shadow transition';
-        applySkyLighting(selectedSkyMode);
-      });
-    });
 
     // --- 12. Animation Loop ---
     function animate() {
@@ -1807,9 +1794,9 @@
     });
 
     window.onload = () => {
-      applySkyLighting('auto');
+      applySkyLighting();
       setInterval(() => {
-        if (selectedSkyMode === 'auto') applySkyLighting('auto');
+        applySkyLighting();
       }, 60000);
       loadTab('realtime');
       animate();
